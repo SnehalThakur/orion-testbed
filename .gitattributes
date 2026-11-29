@@ -1,0 +1,9 @@
+# Keep bytes identical on every machine, so recorded sha256 values stay valid.
+*.yaml   -text
+*.yml    -text
+*.md     -text
+*.json   -text
+*.env    -text
+*.txt    -text
+*.py     -text
+*.sh     text eol=lf

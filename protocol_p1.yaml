@@ -1,0 +1,152 @@
+# ORION P1: does a fix's measured effect depend on the deadline, and how much do
+# post-action-only checks over-credit fixes?  (Pre-registration DRAFT, not frozen.)
+#
+# Before freezing:
+#   1. smoke-test every fault class (orion_pilot.smoke); a class whose fault does not
+#      manifest under debounce_k is removed and the removal is logged here;
+#   2. run a fault-free 30-minute baseline with THIS SLI and set debounce_k by the rule
+#      in `timing`;
+#   3. commit this file and record its SHA-256. Episodes are never pooled across versions.
+# Amendments in draft-2 (2 Nov 2026; from smoke tests and a fault-free baseline only):
+#   - bad_db_config_balancereader REMOVED: smoke run (runs_smoke/smoke_bad_db_config_
+#     balancereader_1793610073.json) had 1/18 bad rounds (a userservice blip), so it never
+#     manifests under debounce. Probable reason (not verified): the RollingUpdate keeps the
+#     old pod serving while the misconfigured one is not ready. Kept as a P2 candidate.
+#   - bad_service_selector_balancereader (22/22 bad) and db_pod_kill_ledger (11/18 bad,
+#     continuous from ~24 s) manifested and stay.
+#   - Baseline baseline_1793611296.json showed 7 probe rounds over 4 s, one of 47.97 s
+#     (a stalled kubectl exec), giving 7 gaps over 6 s in 30 min. Each gap breaks recovery
+#     windows in both arms. So: round_timeout_s 8 (a hung round becomes a failed round),
+#     max_gap_s 12, and the debounce rule now also counts gap breaks. The baseline is re-run
+#     with this harness before debounce_k is set.
+# Grounding: P0-v2 results (commit 9e8405a) and the exploratory horizon analysis
+# (Literature review tab, 2 Nov 2026). Nothing in this file is a result.
+
+protocol_version: "P1-v1"
+namespace: boa
+probe_pod: sli-probe
+
+testbed:
+  host: "MSI, i7-10750H, 16 GB RAM, Windows 11, Docker Desktop 4.48.0 (limit 11.68 GiB)"
+  cluster: "kind v0.33.0, single node, kindest/node:v1.37.0, containerd 2.3.4"
+  kubectl: "v1.37.2"
+  app: "Bank of Anthos, commit db35fea9fd090150e2398106aadb475576f80d94, namespace boa"
+  deviations_from_upstream: >-
+    (1) ENABLE_METRICS=false, ENABLE_TRACING=false on the six application deployments;
+    (2) userservice CPU limit 1000m (was 500m). Both carried over from P0-v2.
+  chaos_mesh: "chart 2.8.7, containerd runtime, controllerManager.replicaCount=1, dashboard and DNS server disabled"
+  probe_pod: "docker.io/curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
+
+sli:
+  probe_interval_s: 2
+  request_timeout_s: 2          # also the latency limit for every request
+  round_timeout_s: 8            # kubectl exec longer than this = failed round (draft-2)
+  expected_codes: [200]
+  token:                        # one login per episode, in preflight; tokens expire after 3600 s
+    login_url: "http://userservice:8080/login?username=testuser&password=bankofanthos"
+    file: /tmp/orion_token
+  targets:
+    - http://balancereader:8080/ready
+    - http://ledgerwriter:8080/ready
+    - http://transactionhistory:8080/ready
+    - http://userservice:8080/ready
+    - http://contacts:8080/ready
+    - http://frontend:80/ready
+    - {url: "http://balancereader:8080/balances/1011226111", auth: true}         # account read
+    - {url: "http://transactionhistory:8080/transactions/1011226111", auth: true} # history read
+  # Endpoints, demo user and account from Bank of Anthos db35fea (frontend.py, config.yaml,
+  # 1-load-testdata.sh); verified on the cluster 2 Nov 2026 (30/30 rounds OK). Read-only.
+
+timing:
+  baseline_s: 30
+  t_action_s: 60
+  t_max_s: 600
+  window_w_s: 120
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  max_gap_s: 12                 # draft-2: >= round_timeout_s + probe_interval_s + margin
+  debounce_k: 3                 # set 2 Nov 2026 by the rule from baseline_1793613324.json
+                                # (draft-2 harness, 668 rounds, max round 5.09 s, no gap > 12 s):
+                                # incl.-gaps false-alarm share k=1 0.332, k=2 0.075, k=3 0.000
+  cooldown_s: 60
+
+preflight:
+  required_node_images:
+    - gcr.io/google-containers/pause:latest
+  wait_statefulsets: true       # ledger-db and accounts-db must be ready before and after
+
+design:
+  arms: [action, no_action]
+  episodes_per_arm_per_class: 15   # exact Fisher power 0.74 for 0.95 vs 0.50 (0.43 at 10)
+  seed: 20261102
+  assignment: "randomised within class; order of all episodes shuffled"
+
+analysis:
+  primary: horizon_effects
+  horizons_s: [135, 240, 480]      # seconds after injection; 135 = action (60) + 75 s check
+  over_credit_check_s: 75          # R2Act's live-replay window, counted from the action
+  # H1 over-crediting: some class has no-action recovery by 135 s with CP 95% lower bound > 0.20.
+  # H2 horizon dependence: some class has tau significant (Holm) at one H and CI including 0 at another.
+  # H3 regimes per class: irrelevant (CI includes 0 at 135 and 480), accelerating (tau > 0 at 135,
+  #    CI includes 0 at 480), necessary (tau > 0 at 135 and 480). Holm across class x H.
+  secondary: "binary sustained recovery by t_max (P0 outcome); median recovery start; login latency at preflight"
+
+fault_classes:
+  pod_kill_balancereader:
+    rationale: "replicated from P0-v2 (expected: irrelevant)"
+    chaos_manifest: |
+      apiVersion: chaos-mesh.org/v1alpha1
+      kind: PodChaos
+      metadata: {name: p1-podkill, namespace: boa}
+      spec:
+        action: pod-kill
+        mode: all
+        selector: {namespaces: [boa], labelSelectors: {app: balancereader}}
+    cleanup: [delete, podchaos, p1-podkill, -n, boa, --ignore-not-found]
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+
+  pod_failure_ledgerwriter_300s:
+    rationale: "replicated from P0-v2 (expected: accelerating)"
+    chaos_manifest: |
+      apiVersion: chaos-mesh.org/v1alpha1
+      kind: PodChaos
+      metadata: {name: p1-podfail, namespace: boa}
+      spec:
+        action: pod-failure
+        mode: all
+        duration: "300s"
+        selector: {namespaces: [boa], labelSelectors: {app: ledgerwriter}}
+    cleanup: [delete, podchaos, p1-podfail, -n, boa, --ignore-not-found]
+    action: [rollout, restart, deployment/ledgerwriter, -n, boa]
+
+  scaled_to_zero_transactionhistory:
+    rationale: "replicated from P0-v2 (expected: necessary)"
+    inject: [scale, deployment/transactionhistory, --replicas=0, -n, boa]
+    cleanup: []
+    action: [scale, deployment/transactionhistory, --replicas=1, -n, boa]
+    reset: [[scale, deployment/transactionhistory, --replicas=1, -n, boa]]
+
+  bad_service_selector_balancereader:
+    rationale: >-
+      change-induced incident (bank-relevant): a Service configuration change routes
+      traffic to no pods; the fix is to roll the change back. Expected: necessary.
+    inject: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader-misconfigured"}}}']
+    cleanup: []
+    action: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader"}}}']
+    reset: [[patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader"}}}']]
+
+  db_pod_kill_ledger:
+    rationale: >-
+      database outage: ledger-db pod killed, StatefulSet recreates it. Action = the common
+      reflex of restarting dependent services. Expected regime UNKNOWN (irrelevant or harmful);
+      balancereader caches the ledger, so manifestation under this SLI is also unknown.
+    chaos_manifest: |
+      apiVersion: chaos-mesh.org/v1alpha1
+      kind: PodChaos
+      metadata: {name: p1-dbkill, namespace: boa}
+      spec:
+        action: pod-kill
+        mode: all
+        selector: {namespaces: [boa], labelSelectors: {app: ledger-db}}
+    cleanup: [delete, podchaos, p1-dbkill, -n, boa, --ignore-not-found]
+    action: [rollout, restart, deployment/balancereader, deployment/transactionhistory, deployment/ledgerwriter, -n, boa]

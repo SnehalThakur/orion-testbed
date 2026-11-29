@@ -1,0 +1,23 @@
+# orion-testbed
+
+Testbed harness for ORION Phase 2 on GitHub-hosted runners. Private. Contains no paper files and no results.
+
+## Status (29 Nov 2026)
+
+| Part | State |
+|---|---|
+| `.github/workflows/gha_smoke.yml` (G0) | Written, never run. Fault-free only: builds the testbed, probes the P1 SLI, records the runner |
+| `testbed/` | Same versions and the same two deviations as the laptop testbed (see `testbed/versions.env`) |
+| `orion_pilot/` (runner, outcome, baseline), `protocol_p1.yaml` | Copied unchanged from the laptop repo `orion-pilot`, commit 0b5ad4e. sha256 in `HASHES.txt` |
+
+## What G0 must answer
+
+1. Do all Bank of Anthos and Chaos Mesh pods schedule and become ready on the runner (2 vCPU, 8 GB, 14 GB disk for private repositories)?
+2. How long does setup take?
+3. How noisy is the fault-free probe here (bad rounds, gaps, round duration) compared with the laptop baseline of 21 Nov 2026 (15 single bad rounds in 594)?
+4. How much CPU steal and memory pressure does the runner show?
+
+## Run
+
+Actions tab -> "G0 smoke" -> Run workflow. Download the artifact `g0-smoke-<run id>-<attempt>` when it ends.
+Nothing runs on push.

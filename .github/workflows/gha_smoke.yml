@@ -1,0 +1,85 @@
+# G0 smoke test: can the ORION testbed run on a free GitHub-hosted runner?
+# Fault-free only: no Chaos Mesh experiment is created and no action is taken.
+# Started by hand only (Actions tab -> "G0 smoke" -> Run workflow). Nothing runs on push.
+name: G0 smoke
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Fault-free probe minutes"
+        default: "10"
+      settle_s:
+        description: "Wait after setup before probing (s)"
+        default: "120"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OUT: out
+      ORION_KUBE_CONTEXT: kind-orion-p0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record runner
+        run: |
+          mkdir -p "$OUT"
+          {
+            echo "run_id ${{ github.run_id }} attempt ${{ github.run_attempt }} sha ${{ github.sha }}"
+            echo "runner ${RUNNER_NAME:-?} image ${ImageOS:-?} ${ImageVersion:-?}"
+            date -u +%FT%TZ; uname -a; nproc; lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+            free -m; df -h /; cat /etc/os-release | head -3
+          } > "$OUT/runner.txt" 2>&1
+          sha256sum orion_pilot/*.py protocol_p1.yaml testbed/* > "$OUT/repo_sha256.txt"
+
+      - name: Start host sampler
+        run: |
+          nohup bash testbed/sampler.sh > /dev/null 2>&1 &
+          echo $! > sampler.pid
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python deps
+        run: |
+          pip install -r requirements.txt
+          pip freeze > "$OUT/pip_freeze.txt"; python --version >> "$OUT/pip_freeze.txt"
+
+      - name: Build testbed
+        run: |
+          echo "$PWD/bin" >> "$GITHUB_PATH"   # pinned kind/kubectl/helm for all later steps
+          bash testbed/setup.sh
+          bin/kubectl version > "$OUT/kubectl_server_version.txt" 2>&1 || true
+
+      - name: Settle
+        run: sleep "${{ inputs.settle_s }}"
+
+      - name: Fault-free probe (P1 SLI, 8 targets)
+        run: |
+          echo "probe_start $(date -u +%s)" >> "$OUT/setup_times.txt"
+          python -m orion_pilot.baseline --protocol protocol_p1.yaml --minutes "${{ inputs.minutes }}" --out "$OUT/baseline" \
+            | tee "$OUT/baseline_summary.txt"
+          echo "probe_end $(date -u +%s)" >> "$OUT/setup_times.txt"
+
+      - name: Collect
+        if: always()
+        run: |
+          kill "$(cat sampler.pid)" 2>/dev/null || true
+          export PATH="$PWD/bin:$PATH"
+          kubectl get pods -A -o wide > "$OUT/pods_all_end.txt" 2>&1 || true
+          kubectl get events -A --sort-by=.lastTimestamp > "$OUT/events_end.txt" 2>&1 || true
+          kubectl describe node > "$OUT/node_describe_end.txt" 2>&1 || true
+          kubectl get node -o json > "$OUT/node_end.json" 2>&1 || true
+          docker system df > "$OUT/docker_df_end.txt" 2>&1 || true
+          df -h / > "$OUT/disk_end.txt"; free -m > "$OUT/mem_end.txt"
+          (cd "$OUT" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2 > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g0-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          retention-days: 30
