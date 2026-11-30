@@ -18,7 +18,10 @@ permissions:
   contents: read
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest (ubuntu26, kernel 7.0, run 46486120813) makes the JDK 17.0.4.1 in the
+    # Bank of Anthos Java images crash at start (NPE in CgroupV2Subsystem.getInstance, OpenJDK JDK-8287073).
+    # A pinned image also keeps the host from changing under the study.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       OUT: out
