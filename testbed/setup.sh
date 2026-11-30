@@ -35,17 +35,13 @@ log "3/7 Bank of Anthos $BOA_COMMIT into namespace boa"
 git clone -q --filter=blob:none --no-checkout "$BOA_REPO" boa-src
 git -C boa-src checkout -q "$BOA_COMMIT"
 git -C boa-src log -1 --format='%H %cd' > "$OUT/boa_commit.txt"
+log "4/7 recorded deviations written into the manifests before the first apply (one rollout only)"
+python "$HERE/patch_manifests.py" boa-src/kubernetes-manifests | tee "$OUT/manifest_changes.txt"
+mark deviations
 kubectl create namespace boa
 kubectl apply -n boa -f boa-src/extras/jwt/jwt-secret.yaml
 kubectl apply -n boa -f boa-src/kubernetes-manifests
 mark boa_applied
-
-log "4/7 recorded deviations: ENABLE_METRICS/TRACING=false on six deployments; userservice CPU limit 1000m"
-for d in balancereader ledgerwriter transactionhistory userservice contacts frontend; do
-  kubectl set env -n boa "deployment/$d" ENABLE_METRICS=false ENABLE_TRACING=false
-done
-kubectl set resources -n boa deployment/userservice --limits=cpu=1000m
-mark deviations
 
 log "5/7 wait for Bank of Anthos (deployments and statefulsets), at most 15 min"
 BOA_RC=0
@@ -53,6 +49,12 @@ for r in statefulset/accounts-db statefulset/ledger-db $(kubectl get deploy -n b
   kubectl rollout status -n boa "$r" --timeout=900s || { BOA_RC=1; log "not ready: $r"; }
 done
 kubectl get pods -n boa -o wide > "$OUT/pods_boa_after_rollout.txt"
+kubectl get rs -n boa -o wide > "$OUT/replicasets_boa_after_rollout.txt"
+kubectl describe pods -n boa > "$OUT/pods_boa_describe_after_rollout.txt"
+kubectl get events -n boa --sort-by=.lastTimestamp > "$OUT/events_boa_after_rollout.txt"
+for d in balancereader ledgerwriter transactionhistory userservice contacts frontend; do
+  kubectl get deploy -n boa "$d" -o jsonpath='{.metadata.name} gen={.metadata.generation} env={.spec.template.spec.containers[0].env[*].name} cpu_limit={.spec.template.spec.containers[0].resources.limits.cpu}{"\n"}'
+done > "$OUT/deviations_check.txt"
 kubectl describe node > "$OUT/node_describe_after_boa.txt"
 mark boa_ready
 

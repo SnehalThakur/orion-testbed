@@ -6,7 +6,7 @@ Testbed harness for ORION Phase 2 on GitHub-hosted runners. Private. Contains no
 
 | Part | State |
 |---|---|
-| `.github/workflows/gha_smoke.yml` (G0) | Written, never run. Fault-free only: builds the testbed, probes the P1 SLI, records the runner |
+| `.github/workflows/gha_smoke.yml` (G0) | Run 1 (46295029608, 29 Nov 2026) failed in setup: six deployments did not finish a second rollout within 600 s. Fix in `testbed/patch_manifests.py`. Fault-free only: builds the testbed, probes the P1 SLI, records the runner |
 | `testbed/` | Same versions and the same two deviations as the laptop testbed (see `testbed/versions.env`) |
 | `orion_pilot/` (runner, outcome, baseline), `protocol_p1.yaml` | Copied unchanged from the laptop repo `orion-pilot`, commit 0b5ad4e. sha256 in `HASHES.txt` |
 
