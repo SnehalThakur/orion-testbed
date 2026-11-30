@@ -29,6 +29,13 @@ log "2/7 kind cluster $CLUSTER_NAME with $KIND_NODE_IMAGE"
 kind create cluster --name "$CLUSTER_NAME" --image "$KIND_NODE_IMAGE" --wait 300s 2>&1 | tee -a "$OUT/setup.log"
 docker image inspect "$KIND_NODE_IMAGE" --format '{{json .RepoDigests}}' > "$OUT/node_image_digest.json"
 kubectl config use-context "kind-$CLUSTER_NAME"
+if [ -n "${COREDNS_REPLICAS:-}" ] && [ "$COREDNS_REPLICAS" != "2" ]; then
+  # G0 diagnostic option only (frees 100m of CPU requests per replica removed); recorded, never silent
+  log "G0 option: coredns replicas set to $COREDNS_REPLICAS (kind default 2)"
+  kubectl scale -n kube-system deployment/coredns --replicas="$COREDNS_REPLICAS"
+  kubectl rollout status -n kube-system deployment/coredns --timeout=120s
+fi
+kubectl get deploy -n kube-system coredns -o jsonpath='coredns replicas={.spec.replicas}{"\n"}' > "$OUT/coredns_replicas.txt"
 mark cluster
 
 log "3/7 Bank of Anthos $BOA_COMMIT into namespace boa"
@@ -55,6 +62,15 @@ kubectl get events -n boa --sort-by=.lastTimestamp > "$OUT/events_boa_after_roll
 for d in balancereader ledgerwriter transactionhistory userservice contacts frontend; do
   kubectl get deploy -n boa "$d" -o jsonpath='{.metadata.name} gen={.metadata.generation} env={.spec.template.spec.containers[0].env[*].name} cpu_limit={.spec.template.spec.containers[0].resources.limits.cpu}{"\n"}'
 done > "$OUT/deviations_check.txt"
+save_logs() {   # container logs of every boa pod, current and previous (crashed) container
+  mkdir -p "$OUT/logs_$1"
+  for p in $(kubectl get pods -n boa -o name); do
+    n=${p#pod/}
+    kubectl logs -n boa "$n" --all-containers --tail=300 > "$OUT/logs_$1/$n.log" 2>&1 || true
+    kubectl logs -n boa "$n" --all-containers --previous --tail=300 > "$OUT/logs_$1/$n.previous.log" 2>&1 || true
+  done
+}
+save_logs after_rollout
 kubectl describe node > "$OUT/node_describe_after_boa.txt"
 mark boa_ready
 

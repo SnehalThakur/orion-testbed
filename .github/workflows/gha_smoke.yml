@@ -11,6 +11,9 @@ on:
       settle_s:
         description: "Wait after setup before probing (s)"
         default: "120"
+      coredns_replicas:
+        description: "G0 diagnostic only: coredns replicas (kind default 2)"
+        default: "2"
 permissions:
   contents: read
 jobs:
@@ -49,6 +52,8 @@ jobs:
           pip freeze > "$OUT/pip_freeze.txt"; python --version >> "$OUT/pip_freeze.txt"
 
       - name: Build testbed
+        env:
+          COREDNS_REPLICAS: ${{ inputs.coredns_replicas }}
         run: |
           echo "$PWD/bin" >> "$GITHUB_PATH"   # pinned kind/kubectl/helm for all later steps
           bash testbed/setup.sh
@@ -72,6 +77,11 @@ jobs:
           kubectl get pods -A -o wide > "$OUT/pods_all_end.txt" 2>&1 || true
           kubectl get events -A --sort-by=.lastTimestamp > "$OUT/events_end.txt" 2>&1 || true
           kubectl describe node > "$OUT/node_describe_end.txt" 2>&1 || true
+          mkdir -p "$OUT/logs_end"
+          for p in $(kubectl get pods -n boa -o name 2>/dev/null); do n=${p#pod/}
+            kubectl logs -n boa "$n" --all-containers --tail=300 > "$OUT/logs_end/$n.log" 2>&1 || true
+            kubectl logs -n boa "$n" --all-containers --previous --tail=300 > "$OUT/logs_end/$n.previous.log" 2>&1 || true
+          done
           kubectl get node -o json > "$OUT/node_end.json" 2>&1 || true
           docker system df > "$OUT/docker_df_end.txt" 2>&1 || true
           df -h / > "$OUT/disk_end.txt"; free -m > "$OUT/mem_end.txt"
