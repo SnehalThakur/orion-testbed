@@ -27,7 +27,7 @@ mark tools
 
 log "2/7 kind cluster $CLUSTER_NAME with $KIND_NODE_IMAGE"
 kind create cluster --name "$CLUSTER_NAME" --image "$KIND_NODE_IMAGE" --wait 300s 2>&1 | tee -a "$OUT/setup.log"
-docker image inspect "$KIND_NODE_IMAGE" --format '{{json .RepoDigests}}' > "$OUT/node_image_digest.json"
+docker inspect "${CLUSTER_NAME}-control-plane" --format '{{.Config.Image}}' > "$OUT/node_image.txt"
 kubectl config use-context "kind-$CLUSTER_NAME"
 if [ -n "${COREDNS_REPLICAS:-}" ] && [ "$COREDNS_REPLICAS" != "2" ]; then
   # G0 diagnostic option only (frees 100m of CPU requests per replica removed); recorded, never silent

@@ -7,8 +7,10 @@ Testbed harness for ORION Phase 2 on GitHub-hosted runners. Private. Contains no
 | Part | State |
 |---|---|
 | `.github/workflows/gha_smoke.yml` (G0) | Run 1 (46295029608, 29 Nov 2026) failed in setup: six deployments did not finish a second rollout within 600 s. Fix in `testbed/patch_manifests.py`. Run 3 (46413437622, 30 Nov): one rollout each; userservice Pending (Insufficient cpu: 1775m of 2000m requested, it needs 260m); balancereader, ledgerwriter, transactionhistory exit with code 1 after about 36 s, cause not yet known. Run 4 (46486120813, coredns 1): userservice ready; the three Java services crash at start with a NullPointerException in the JDK's cgroup v2 detection (Java 17.0.4.1 in the images; matches OpenJDK JDK-8287073) on the ubuntu26 runner image. Run 5 pins `ubuntu-24.04`. Fault-free only: builds the testbed, probes the P1 SLI, records the runner |
+| `.github/workflows/t3_session_a.yml` (T3 Session A) | Written 1 Dec 2026, never run. R1 capture of the golden state, then R2-R4 verified resets, no fault. Driver `testbed/t3_session_a.py`; pass rule P0-P4 written in its header before the first run |
 | `testbed/` | Same versions and the same two deviations as the laptop testbed (see `testbed/versions.env`) |
 | `orion_pilot/` (runner, outcome, baseline), `protocol_p1.yaml` | Copied unchanged from the laptop repo `orion-pilot`, commit 0b5ad4e. sha256 in `HASHES.txt` |
+| `orion_pilot/` (p2_reset, p2_probe, p2_smoke), `protocol_t3.yaml`, `tests/test_p2.py` | Copied unchanged from `orion-pilot` (T3 draft of 22 Nov 2026), 1 Dec 2026. sha256 in `HASHES.txt`; must equal the orion-pilot copies |
 
 ## What G0 must answer
 

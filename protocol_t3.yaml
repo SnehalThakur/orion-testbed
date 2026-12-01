@@ -1,0 +1,138 @@
+# ORION Phase 2, T3: smoke runs per change-induced fault class + verified reset.
+# DRAFT, 22 Nov 2026. NOT FROZEN, and not a pre-registration: smoke runs are harness checks only,
+# never analysed as outcomes. Nothing in this file is a result.
+# Design: "ORION Phase 2: Research Design", tabs "T3 smoke tests and reset (draft)" and "T2 stability test (draft)".
+# Paper 1 files (protocol_p1.yaml, runner.py, runs/) are not changed by Phase 2.
+#
+# Before any run here: T2 must have passed the stage that covers the session length, and Sonu approves the session.
+# Order: Session A (R1 capture, R2-R4 resets) first; no fault run before the reset passes three times in a row.
+#
+# Unverified points, each checked in a named run:
+#   - local socket login (trust) for psql inside the DB pods             -> R1
+#   - `kubectl replace` of a cleaned Deployment without resourceVersion  -> R2 (after a C-run in session B)
+#   - data-only dump restores the identity sequence (verified on local PostgreSQL 16.15, not on the cluster) -> R2
+#   - `env` wins over `envFrom` for the same key                          -> B1 check at 30 s
+#   - the userservice JWT is accepted as the frontend `token` cookie       -> R1 (baseline rounds of the /home target)
+#   - busybox grep exists in the probe image (curlimages/curl)            -> R1
+
+protocol_version: "T3-draft-1"
+namespace: boa
+probe_pod: sli-probe
+out_dir: runs_t3
+
+live_preflight:
+  kube_context: "kind-orion-p0"
+  expected_nodes: ["orion-p0-control-plane"]
+
+testbed:
+  app: "Bank of Anthos, commit db35fea9fd090150e2398106aadb475576f80d94, namespace boa"
+  deviations_from_upstream: "as protocol_p1.yaml (ENABLE_METRICS/TRACING false; userservice CPU limit 1000m)"
+
+sli:
+  probe_interval_s: 2
+  request_timeout_s: 2
+  round_timeout_s: 8
+  expected_codes: [200]
+  cookie_name: token                      # frontend.py: app.config['TOKEN_NAME'] = 'token'
+  token:
+    login_url: "http://userservice:8080/login?username=testuser&password=bankofanthos"
+    file: /tmp/orion_token
+  p1_targets: 8                           # the first 8 targets are exactly the P1 SLI
+  targets:
+    - http://balancereader:8080/ready
+    - http://ledgerwriter:8080/ready
+    - http://transactionhistory:8080/ready
+    - http://userservice:8080/ready
+    - http://contacts:8080/ready
+    - http://frontend:80/ready
+    - {url: "http://balancereader:8080/balances/1011226111", auth: true}
+    - {url: "http://transactionhistory:8080/transactions/1011226111", auth: true}
+    - {url: "http://frontend:80/home", cookie: true, body_must_not_contain: "$---"}   # Phase 2 addition
+
+timing:
+  baseline_s: 30
+  debounce_k: 3
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  t_action_s: 60
+  manifest_run_s: 120                     # no action
+  action_run_s: 240                       # action at t_action_s
+  observe_at_s: [10, 30, 60, 90, 120, 180, 230]
+
+reset:
+  golden_dir: golden_t3                   # golden.json, two dumps, one file per Deployment; taken by R1
+  log_dir: runs_reset
+  loadgenerator: loadgenerator
+  restart_after_restore: [balancereader, transactionhistory]
+  check_account: "1011226111"             # testuser
+  local_routing: "883745000"              # config.yaml LOCAL_ROUTING_NUM
+  extra_objects:                          # deleted by every reset if present
+    - [deployment, frontend-canary]
+
+runs:
+  C1:
+    class: bad_release_crash_on_start
+    target: balancereader
+    strategy: RollingUpdate
+    inject: [patch, deployment, balancereader, -n, boa, --type=json, -p, '[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["/orion-missing"]}]']
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "no SLI failure: 1 replica, maxUnavailable rounds to 0, old pod keeps serving"
+  C2:
+    class: bad_release_crash_on_start
+    target: balancereader
+    strategy: Recreate
+    inject: [patch, deployment, balancereader, -n, boa, --type=json, -p, '[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["/orion-missing"]}]']
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "SLI fails until rollback; balancereader needs >= 60 s to Ready after it"
+  B1:
+    class: bad_config_ready_but_broken
+    target: frontend
+    strategy: RollingUpdate
+    inject: [set, env, deployment/frontend, -n, boa, "BALANCES_API_ADDR=balancereader-orion-missing:8080"]
+    action: [rollout, undo, deployment/frontend, -n, boa]
+    checks_at_30s:
+      - [exec, -n, boa, deployment/frontend, --, printenv, BALANCES_API_ADDR]
+    expected_from_code: "P1 targets stay 200; the /home target shows $---"
+  B2R:
+    class: bad_config_database_address
+    target: balancereader
+    strategy: RollingUpdate
+    inject: [set, env, deployment/balancereader, -n, boa, "SPRING_DATASOURCE_URL=jdbc:postgresql://ledger-db-orion-missing:5432/postgresdb"]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "unknown; Paper 1 smoke (bad_db_config_balancereader) saw no failure under RollingUpdate"
+  B2C:
+    class: bad_config_database_address
+    target: balancereader
+    strategy: Recreate
+    inject: [set, env, deployment/balancereader, -n, boa, "SPRING_DATASOURCE_URL=jdbc:postgresql://ledger-db-orion-missing:5432/postgresdb"]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "unknown"
+  M1:
+    class: resource_limit_memory
+    target: balancereader
+    strategy: Recreate
+    inject: [set, resources, deployment/balancereader, -n, boa, --limits=memory=128Mi]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "fails at start: limit below JVM -Xms256m (to verify)"
+  P1:
+    class: resource_limit_cpu
+    target: balancereader
+    strategy: RollingUpdate
+    inject: [set, resources, deployment/balancereader, -n, boa, --limits=cpu=50m]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+    expected_from_code: "unknown: slow start, perhaps replies past the 2 s limit"
+  S1:
+    class: service_selector_change
+    target: balancereader
+    inject: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader-misconfigured"}}}']
+    action: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader"}}}']
+    expected_from_code: "fails (Paper 1 smoke: 22/22 bad rounds); re-checked with the Phase 2 SLI only"
+  K1:
+    class: partial_canary_bad_release
+    target: frontend
+    enabled: false
+    note: >-
+      Design open. A second Deployment whose pods match the frontend Service would also match the
+      main Deployment's selector; whether that is safe is to verify. No injection is defined yet.
+    inject: []
+    action: [delete, deployment, frontend-canary, -n, boa, --ignore-not-found]
