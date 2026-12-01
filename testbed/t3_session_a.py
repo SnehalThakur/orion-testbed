@@ -17,6 +17,8 @@ Pass rule for Session A (set before the run):
     P2  before each reset, the check shows the intended differences
     P3  each of R2, R3, R4 returns ok (all seven steps pass)
     P4  after each reset, Deployments and Service selectors match golden
+    P5  (added 1 Dec 2026, before run 2) every perturbation rollout finishes, so each reset undoes a running
+        pod and not a stuck rollout. Run 46640641064 (2 vCPU) failed this: Insufficient cpu for the surge pod
 Stops at the first failed reset (T3 stopping rule).
 
     python testbed/t3_session_a.py --writes-s 180 --probe-rounds 60
@@ -119,8 +121,12 @@ def main() -> int:
         for cmd in pt["cmds"]:
             r = kubectl([*cmd, "-n", ns], check=False)
             note(f"{run}_perturb", cmd=" ".join(cmd), rc=r.returncode, stderr=r.stderr.strip()[-200:])
+        rolled = []
         for d in pt["deployments"]:
-            note(f"{run}_perturb_rollout", name=d, ok=R.rollout_ok(cfg, d))
+            ok = R.rollout_ok(cfg, d)
+            rolled.append(ok)
+            note(f"{run}_perturb_rollout", name=d, ok=ok)
+        p5 = all(rolled)
         before = R.check(cfg, golden)
         intended = sorted(pt["deployments"])
         p2 = all(d in before["deploy_diff"] for d in intended)
@@ -134,7 +140,7 @@ def main() -> int:
         p4 = not after["deploy_diff"] and not after["service_diff"]
         note(f"{run}_check_after", deploy_diff=after["deploy_diff"], service_diff=after["service_diff"],
              db_diff_with_load_back_on=after["db_diff"], passed=p4)
-        rec["criteria"][run] = {"P2": p2, "P3": bool(res.get("ok")), "P4": p4}
+        rec["criteria"][run] = {"P2": p2, "P3": bool(res.get("ok")), "P4": p4, "P5": p5}
         save()
         if not res.get("ok"):
             note("stopped", reason=f"{run} reset failed (T3 stopping rule)")

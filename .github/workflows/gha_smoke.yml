@@ -95,4 +95,4 @@ jobs:
         with:
           name: g0-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
-          retention-days: 30
+          retention-days: 3   # public repo: download at once, then the copy in runs_*/ is the record

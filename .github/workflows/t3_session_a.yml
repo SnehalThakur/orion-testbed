@@ -15,8 +15,8 @@ on:
         description: "Fault-free Phase 2 SLI rounds before R1"
         default: "60"
       coredns_replicas:
-        description: "coredns replicas (kind default 2; 1 needed on the 2-vCPU runner, recorded)"
-        default: "1"
+        description: "coredns replicas (kind default 2, as on the laptop; 1 only on a 2-vCPU runner, recorded)"
+        default: "2"
 permissions:
   contents: read
 jobs:
@@ -101,4 +101,4 @@ jobs:
         with:
           name: t3a-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
-          retention-days: 30
+          retention-days: 3   # public repo: download at once, then the copy in runs_*/ is the record
