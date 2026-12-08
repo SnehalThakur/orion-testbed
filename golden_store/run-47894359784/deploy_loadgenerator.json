@@ -1,0 +1,103 @@
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "labels": {
+   "environment": "development",
+   "team": "loadgenerator",
+   "tier": "test"
+  },
+  "name": "loadgenerator",
+  "namespace": "boa"
+ },
+ "spec": {
+  "progressDeadlineSeconds": 600,
+  "replicas": 0,
+  "revisionHistoryLimit": 10,
+  "selector": {
+   "matchLabels": {
+    "app": "loadgenerator",
+    "environment": "development",
+    "team": "loadgenerator",
+    "tier": "test"
+   }
+  },
+  "strategy": {
+   "rollingUpdate": {
+    "maxSurge": "25%",
+    "maxUnavailable": "25%"
+   },
+   "type": "RollingUpdate"
+  },
+  "template": {
+   "metadata": {
+    "annotations": {
+     "sidecar.istio.io/rewriteAppHTTPProbers": "true"
+    },
+    "labels": {
+     "app": "loadgenerator",
+     "environment": "development",
+     "team": "loadgenerator",
+     "tier": "test"
+    }
+   },
+   "spec": {
+    "containers": [
+     {
+      "env": [
+       {
+        "name": "FRONTEND_ADDR",
+        "value": "frontend:80"
+       },
+       {
+        "name": "USERS",
+        "value": "5"
+       },
+       {
+        "name": "LOG_LEVEL",
+        "value": "error"
+       }
+      ],
+      "image": "us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/loadgenerator:v0.6.11@sha256:59928b82854e79bcf4c30561a6268fcb20a7a53275111b2fcb9174d28dc97a4c",
+      "imagePullPolicy": "IfNotPresent",
+      "name": "loadgenerator",
+      "resources": {
+       "limits": {
+        "cpu": "250m",
+        "memory": "1Gi"
+       },
+       "requests": {
+        "cpu": "100m",
+        "memory": "512Mi"
+       }
+      },
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "capabilities": {
+        "drop": [
+         "all"
+        ]
+       },
+       "privileged": false,
+       "readOnlyRootFilesystem": true
+      },
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File"
+     }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "restartPolicy": "Always",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+     "fsGroup": 1000,
+     "runAsGroup": 1000,
+     "runAsNonRoot": true,
+     "runAsUser": 1000
+    },
+    "serviceAccount": "default",
+    "serviceAccountName": "default",
+    "terminationGracePeriodSeconds": 5
+   }
+  }
+ }
+}

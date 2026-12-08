@@ -1,0 +1,189 @@
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "labels": {
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "accounts",
+   "tier": "backend"
+  },
+  "name": "userservice",
+  "namespace": "boa"
+ },
+ "spec": {
+  "progressDeadlineSeconds": 600,
+  "replicas": 1,
+  "revisionHistoryLimit": 10,
+  "selector": {
+   "matchLabels": {
+    "app": "userservice",
+    "application": "bank-of-anthos",
+    "environment": "development",
+    "team": "accounts",
+    "tier": "backend"
+   }
+  },
+  "strategy": {
+   "rollingUpdate": {
+    "maxSurge": "25%",
+    "maxUnavailable": "25%"
+   },
+   "type": "RollingUpdate"
+  },
+  "template": {
+   "metadata": {
+    "annotations": {
+     "proxy.istio.io/config": "{ \"holdApplicationUntilProxyStarts\": true }"
+    },
+    "labels": {
+     "app": "userservice",
+     "application": "bank-of-anthos",
+     "environment": "development",
+     "team": "accounts",
+     "tier": "backend"
+    }
+   },
+   "spec": {
+    "containers": [
+     {
+      "env": [
+       {
+        "name": "VERSION",
+        "value": "v0.6.11"
+       },
+       {
+        "name": "PORT",
+        "value": "8080"
+       },
+       {
+        "name": "ENABLE_TRACING",
+        "value": "false"
+       },
+       {
+        "name": "TOKEN_EXPIRY_SECONDS",
+        "value": "3600"
+       },
+       {
+        "name": "PRIV_KEY_PATH",
+        "value": "/tmp/.ssh/privatekey"
+       },
+       {
+        "name": "LOG_LEVEL",
+        "value": "info"
+       },
+       {
+        "name": "ENABLE_METRICS",
+        "value": "false"
+       }
+      ],
+      "envFrom": [
+       {
+        "configMapRef": {
+         "name": "environment-config"
+        }
+       },
+       {
+        "configMapRef": {
+         "name": "accounts-db-config"
+        }
+       }
+      ],
+      "image": "us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/userservice:v0.6.11@sha256:4fcd6638b5ba9ac29096e83ea04f4ff280d1c66874908c7e1156337cad459dc0",
+      "imagePullPolicy": "IfNotPresent",
+      "name": "userservice",
+      "ports": [
+       {
+        "containerPort": 8080,
+        "name": "http-server",
+        "protocol": "TCP"
+       }
+      ],
+      "readinessProbe": {
+       "failureThreshold": 3,
+       "httpGet": {
+        "path": "/ready",
+        "port": 8080,
+        "scheme": "HTTP"
+       },
+       "initialDelaySeconds": 10,
+       "periodSeconds": 5,
+       "successThreshold": 1,
+       "timeoutSeconds": 10
+      },
+      "resources": {
+       "limits": {
+        "cpu": "1",
+        "ephemeral-storage": "256Mi",
+        "memory": "256Mi"
+       },
+       "requests": {
+        "cpu": "260m",
+        "ephemeral-storage": "256Mi",
+        "memory": "128Mi"
+       }
+      },
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "capabilities": {
+        "drop": [
+         "all"
+        ]
+       },
+       "privileged": false,
+       "readOnlyRootFilesystem": true
+      },
+      "terminationMessagePath": "/dev/termination-log",
+      "terminationMessagePolicy": "File",
+      "volumeMounts": [
+       {
+        "mountPath": "/tmp",
+        "name": "tmp"
+       },
+       {
+        "mountPath": "/tmp/.ssh",
+        "name": "keys",
+        "readOnly": true
+       }
+      ]
+     }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "restartPolicy": "Always",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+     "fsGroup": 1000,
+     "runAsGroup": 1000,
+     "runAsNonRoot": true,
+     "runAsUser": 1000
+    },
+    "serviceAccount": "bank-of-anthos",
+    "serviceAccountName": "bank-of-anthos",
+    "terminationGracePeriodSeconds": 5,
+    "volumes": [
+     {
+      "emptyDir": {},
+      "name": "tmp"
+     },
+     {
+      "name": "keys",
+      "secret": {
+       "defaultMode": 420,
+       "items": [
+        {
+         "key": "jwtRS256.key",
+         "path": "privatekey"
+        },
+        {
+         "key": "jwtRS256.key.pub",
+         "path": "publickey"
+        }
+       ],
+       "secretName": "jwt-key"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

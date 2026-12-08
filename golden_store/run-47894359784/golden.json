@@ -1,0 +1,112 @@
+{
+ "balance_api": "703274",
+ "balance_sql": "703274",
+ "captured_wall": 1796669536.540991,
+ "deployments": {
+  "balancereader": {
+   "file": "deploy_balancereader.json",
+   "spec_hash": "783efc7cfd8b755556db677f785c022121a392444818fcea03ab19afe46846ac"
+  },
+  "contacts": {
+   "file": "deploy_contacts.json",
+   "spec_hash": "dfc50689cca6a482fb16528df94b480395c3198b09fd0ffd88c122631d06daaf"
+  },
+  "frontend": {
+   "file": "deploy_frontend.json",
+   "spec_hash": "c4cee947c67ce953c75a76140790866ff9b46a18073be2e8c277b939b71c159b"
+  },
+  "ledgerwriter": {
+   "file": "deploy_ledgerwriter.json",
+   "spec_hash": "3136fdedd8f2dd5d29c87c6efe1fc8ce2a9b4ae462d3670e06ceb7840ca6ea2a"
+  },
+  "loadgenerator": {
+   "file": "deploy_loadgenerator.json",
+   "spec_hash": "9fedebc8ab44d79658ae73a98550ad2946503925ab255fd01f48722b8548b3c7"
+  },
+  "transactionhistory": {
+   "file": "deploy_transactionhistory.json",
+   "spec_hash": "8e9d895bffaa8b4ce596a1b7c446944a1e5ecbac8cd992a99b9bdd76843393e2"
+  },
+  "userservice": {
+   "file": "deploy_userservice.json",
+   "spec_hash": "22ad23839acdc47bf29b3a46dbfc5a9f674e5caecb81e766a04e73dc797eb3fb"
+  }
+ },
+ "dumps": {
+  "accounts": {
+   "bytes": 9822,
+   "file": "accounts_data.sql",
+   "sha256": "2c3009f7c65f15f3ad2645d5b2c1eb12eff00a78000ce6c1d5053893a9d88e06"
+  },
+  "ledger": {
+   "bytes": 29003,
+   "file": "ledger_data.sql",
+   "sha256": "56d501358710964c610848f1d98d13d236d486694202d81ac429bc9052102b93"
+  }
+ },
+ "fingerprints": {
+  "contacts": "16|d35ae5d0f381c61379f7ce3dac3272bc",
+  "ledger": "373|373|2717706046|5f37551afd11d8d1bb5312dab67fd21a|373",
+  "users": "36|1d912e803b7b069adc192dddde98a9a3"
+ },
+ "loadgenerator_replicas": 1,
+ "namespace": "boa",
+ "services": {
+  "accounts-db": {
+   "app": "accounts-db",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "accounts",
+   "tier": "db"
+  },
+  "balancereader": {
+   "app": "balancereader",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "ledger",
+   "tier": "backend"
+  },
+  "contacts": {
+   "app": "contacts",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "accounts",
+   "tier": "backend"
+  },
+  "frontend": {
+   "app": "frontend",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "frontend",
+   "tier": "web"
+  },
+  "ledger-db": {
+   "app": "ledger-db",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "ledger",
+   "tier": "db"
+  },
+  "ledgerwriter": {
+   "app": "ledgerwriter",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "ledger",
+   "tier": "backend"
+  },
+  "transactionhistory": {
+   "app": "transactionhistory",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "ledger",
+   "tier": "backend"
+  },
+  "userservice": {
+   "app": "userservice",
+   "application": "bank-of-anthos",
+   "environment": "development",
+   "team": "accounts",
+   "tier": "backend"
+  }
+ }
+}
