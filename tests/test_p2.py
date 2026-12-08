@@ -137,3 +137,32 @@ def test_dry_runs(tmp_path, monkeypatch):
     assert p2_reset.main(["--protocol", "protocol_t3.yaml", "--dry-run", "reset"]) == 0
     assert p2_smoke.main(["--protocol", "protocol_t3.yaml", "--run", "C2", "--dry-run"]) == 0
     assert not (tmp_path / "runs_t3").exists() and not (tmp_path / "golden_t3").exists()
+
+
+# ---- T3-draft-2 (8 Dec 2026) ----
+
+def test_undo_is_pinned_to_the_pre_injection_revision():
+    a = ["rollout", "undo", "deployment/balancereader", "-n", "boa"]
+    assert p2_smoke.undo_to_revision(a, "7")[-1] == "--to-revision=7"
+    assert p2_smoke.undo_to_revision(a, None) == a
+    svc = ["patch", "service", "balancereader", "-n", "boa", "-p", "{}"]
+    assert p2_smoke.undo_to_revision(svc, "7") == svc
+    assert p2_smoke.undo_to_revision([*a, "--to-revision=3"], "7").count("--to-revision=3") == 1
+
+
+def test_stable_recovery_after_action():
+    samples = [[t, ok, ["200" if ok else "000"]] for t, ok in
+               [(0, False), (30, False), (61, False), (90, True), (100, False), (110, True), (120, True)]]
+    r = p2_smoke.stable_recovery(samples, 60.0, [200], None)
+    assert r["stable_from_t"] == 110 and r["bad_rounds_after_action"] == 2 and r["rounds_after_action"] == 5
+    assert p2_smoke.stable_recovery(samples[:3], 60.0, [200], None)["stable_from_t"] is None
+
+
+def test_resource_injections_keep_request_at_most_limit():
+    """The API rejects a limit below the request (Session B run 47998558775, M1)."""
+    cfg = yaml.safe_load(Path("protocol_t3.yaml").read_text())
+    for rid in ("M1", "P1"):
+        inj = cfg["runs"][rid]["inject"]
+        lim = [x for x in inj if x.startswith("--limits=")]
+        req = [x for x in inj if x.startswith("--requests=")]
+        assert lim and req and lim[0].split("=", 1)[1] == req[0].split("=", 1)[1], rid

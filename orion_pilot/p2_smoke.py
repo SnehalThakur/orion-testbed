@@ -1,4 +1,5 @@
-"""Phase 2 smoke runs (T3 draft, 22 Nov 2026). Harness checks only; never analysed as outcomes.
+"""Phase 2 smoke runs (T3 draft, 22 Nov 2026; T3-draft-2 amendments 8 Dec 2026). Harness checks only;
+never analysed as outcomes.
 
 One run = verified state -> design point (rollout strategy) -> token -> clean baseline ->
 inject -> observe (action at t_action only in an action run) -> verified reset.
@@ -46,6 +47,34 @@ def failing_targets(samples: list, targets: list, expected: list) -> dict:
             if not (c.isdigit() and int(c) in expected):
                 out[n] += 1
     return out
+
+
+def undo_to_revision(action: list, rev: str | None) -> list:
+    """T3-draft-2: `rollout undo` without --to-revision goes back one step in the revision history.
+    After resets that history holds earlier runs' bad templates (Session B run 47998558775: the M1
+    action restored C2's crashing release). Pin the undo to the revision recorded before injection."""
+    if rev and len(action) >= 2 and action[0] == "rollout" and action[1] == "undo" \
+            and not any(a.startswith("--to-revision") for a in action):
+        return [*action, f"--to-revision={rev}"]
+    return list(action)
+
+
+def stable_recovery(samples: list, t_action: float, expected: list, subset: int | None) -> dict:
+    """After the action: bad rounds, and the first round from which every later round is ok."""
+    after = [(t, p2_probe.round_ok(codes, expected, subset)) for t, _, codes in samples if t >= t_action]
+    rec = None
+    for i, (t, _) in enumerate(after):
+        if all(ok for _, ok in after[i:]):
+            rec = t
+            break
+    return {"t_action": t_action, "rounds_after_action": len(after),
+            "bad_rounds_after_action": sum(1 for _, ok in after if not ok), "stable_from_t": rec}
+
+
+def target_revision(cfg: dict, name: str) -> str | None:
+    r = kubectl(["get", "deployment", name, "-n", cfg["namespace"], "-o",
+                 "jsonpath={.metadata.annotations.deployment\\.kubernetes\\.io/revision}"], check=False)
+    return r.stdout.strip() or None if r.returncode == 0 else None
 
 
 def strategy_patch(kind: str) -> str:
@@ -114,10 +143,17 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
             clean_since, bad_run = time.time(), 0
             event("preflight_reset", codes=codes)
         time.sleep(cfg["sli"]["probe_interval_s"])
-    # 3. inject
+    # 3. inject (T3-draft-2: record the revision first; a rejected injection makes the run invalid)
+    pre_rev = None if dry or spec["inject"][:2] == ["patch", "service"] else target_revision(cfg, spec["target"])
+    event("pre_inject_revision", revision=pre_rev)
     t0 = time.time()
     r = kubectl(spec["inject"], check=False, dry=dry)
     event("inject", rc=r.returncode, stdout=r.stdout[-300:], stderr=r.stderr[-300:])
+    if r.returncode != 0:
+        rec["valid"] = False
+        rec["invalid_reason"] = "inject_failed"
+        rec["reset"] = p2_reset.reset(cfg, dry)
+        return rec
     # 4. observe
     horizon = tm["action_run_s"] if with_action else tm["manifest_run_s"]
     obs_at = list(tm["observe_at_s"])
@@ -137,8 +173,9 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
             checks = []
         if with_action and not acted and t >= tm["t_action_s"]:
             acted = True
-            ra = kubectl(spec["action"], check=False)
-            event("action", t=round(t, 2), rc=ra.returncode, stdout=ra.stdout[-300:], stderr=ra.stderr[-300:])
+            act = undo_to_revision(spec["action"], pre_rev)
+            ra = kubectl(act, check=False)
+            event("action", t=round(t, 2), cmd=act, rc=ra.returncode, stdout=ra.stdout[-300:], stderr=ra.stderr[-300:])
         ok, codes = p2_probe.probe_round(cfg, dry)
         rec["samples"].append([round(time.time() - t0, 2), ok, codes])
         time.sleep(cfg["sli"]["probe_interval_s"])
@@ -154,6 +191,11 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
         "p2_sli": manifest_summary(rec["samples"], w, k, mb, None, exp),
         "failing_rounds_per_target": failing_targets(rec["samples"], cfg["sli"]["targets"], exp),
     }
+    acts = [e for e in rec["events"] if e["event"] == "action"]
+    if acts:
+        ta = acts[0]["t"]
+        rec["summary"]["after_action"] = {"p1_sli": stable_recovery(rec["samples"], ta, exp, n_p1),
+                                          "p2_sli": stable_recovery(rec["samples"], ta, exp, None)}
     return rec
 
 

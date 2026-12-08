@@ -15,7 +15,14 @@
 #   - the userservice JWT is accepted as the frontend `token` cookie       -> R1 (baseline rounds of the /home target)
 #   - busybox grep exists in the probe image (curlimages/curl)            -> R1
 
-protocol_version: "T3-draft-1"
+# Amendments in T3-draft-2 (8 Dec 2026; from Session B run 47998558775 on GitHub, harness facts only):
+#   - M1 and P1: the API rejects a limit below the request (balancereader requests memory 256Mi and
+#     cpu 100m), so M1 was never injected. Both now set the request equal to the new limit.
+#   - p2_smoke: a rejected injection makes the run invalid (it had looked like "no SLI failure").
+#   - p2_smoke: `rollout undo` is pinned with --to-revision to the revision recorded before injection.
+#     Unpinned, the M1 action rolled back to C2's crashing template left in the revision history.
+#   - p2_smoke: action runs also report rounds after the action and the time of stable recovery.
+protocol_version: "T3-draft-2"
 namespace: boa
 probe_pod: sli-probe
 out_dir: runs_t3
@@ -111,14 +118,14 @@ runs:
     class: resource_limit_memory
     target: balancereader
     strategy: Recreate
-    inject: [set, resources, deployment/balancereader, -n, boa, --limits=memory=128Mi]
+    inject: [set, resources, deployment/balancereader, -n, boa, --limits=memory=128Mi, --requests=memory=128Mi]
     action: [rollout, undo, deployment/balancereader, -n, boa]
     expected_from_code: "fails at start: limit below JVM -Xms256m (to verify)"
   P1:
     class: resource_limit_cpu
     target: balancereader
     strategy: RollingUpdate
-    inject: [set, resources, deployment/balancereader, -n, boa, --limits=cpu=50m]
+    inject: [set, resources, deployment/balancereader, -n, boa, --limits=cpu=50m, --requests=cpu=50m]
     action: [rollout, undo, deployment/balancereader, -n, boa]
     expected_from_code: "unknown: slow start, perhaps replies past the 2 s limit"
   S1:

@@ -16,6 +16,9 @@ so it must restore a golden state captured in an earlier run. The golden state o
 No smoke run starts unless X0a-X0c pass.
 
 Smoke runs, in this order: C1 (no action), C2, C2 + action, M1, M1 + action.
+Run 47998558775 (8 Dec 2026, T3-draft-1) exposed three harness faults, fixed in T3-draft-2 (see
+protocol_t3.yaml): M1 was rejected by the API, a rejected injection still counted as valid, and the
+unpinned `rollout undo` restored an earlier run's bad template. A rejected injection now stops the session.
 Session pass rule (set before the first run): X0 passes, and every smoke run is valid (its verified
 reset passed). The session stops at the first invalid run (T3 stopping rule).
 Whether each class is kept is judged afterwards from the records, by the rule in the T3 tab:
@@ -97,7 +100,8 @@ def main() -> int:
         (out / f"{label}.json").write_text(json.dumps(r, default=str))
         s = r.get("summary", {})
         rec["runs"].append({"run": label, "valid": r.get("valid"), "summary": s})
-        note(f"{label}_done", valid=r.get("valid"), p1_sli=s.get("p1_sli"), p2_sli=s.get("p2_sli"),
+        note(f"{label}_done", valid=r.get("valid"), invalid_reason=r.get("invalid_reason"),
+             p1_sli=s.get("p1_sli"), p2_sli=s.get("p2_sli"), after_action=s.get("after_action"),
              reset_s=(r.get("reset") or {}).get("duration_s"))
         if not r.get("valid"):
             note("stopped", reason=f"{label} invalid (T3 stopping rule)")
