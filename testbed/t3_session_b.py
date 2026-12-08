@@ -25,7 +25,12 @@ Whether each class is kept is judged afterwards from the records, by the rule in
 at least 3 bad rounds and a run of k = 3 within 60 s of injection in the no-action run
 ("manifested" in each summary), the action reverts the change, and the reset passes.
 
-    python testbed/t3_session_b.py --golden golden_store/run-47894359784
+Session C uses the same driver and the same X0 step: --session c runs B1, B1 + action, B2R, B2C, B2C + action.
+B1 also runs `printenv BALANCES_API_ADDR` in frontend at 30 s (checks_at_30s in protocol_t3.yaml), which
+answers whether a Deployment `env` value wins over the shared ConfigMap loaded through `envFrom`.
+
+    python testbed/t3_session_b.py --golden golden_store/run-47894359784              # Session B
+    python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session c  # Session C
 """
 from __future__ import annotations
 
@@ -43,21 +48,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from orion_pilot import p2_reset as R, p2_smoke  # noqa: E402
 
 RUNS = [("C1", False), ("C2", False), ("C2", True), ("M1", False), ("M1", True)]
+# Session C (T3 tab, "Sessions"): B1 with an action run; B2 under both strategies, with an action run for
+# Recreate (B2R has no action run: under RollingUpdate the code gives no reason to expect a failure).
+SESSIONS = {"b": RUNS, "c": [("B1", False), ("B1", True), ("B2R", False), ("B2C", False), ("B2C", True)]}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--protocol", default="protocol_t3.yaml")
     ap.add_argument("--golden", required=True, help="stored golden folder from an earlier run")
+    ap.add_argument("--session", default="b", choices=sorted(SESSIONS), help="which T3 session's runs")
     a = ap.parse_args()
+    runs = SESSIONS[a.session]
     cfg = yaml.safe_load(Path(a.protocol).read_text())
-    out = Path(os.environ.get("OUT", "out")) / "t3b"
+    out = Path(os.environ.get("OUT", "out")) / f"t3{a.session}"
     out.mkdir(parents=True, exist_ok=True)
-    rec = {"protocol_version": cfg["protocol_version"], "golden_source": a.golden, "started_wall": time.time(),
+    rec = {"protocol_version": cfg["protocol_version"], "session": a.session.upper(), "golden_source": a.golden,
+           "started_wall": time.time(),
            "criteria": {}, "steps": [], "runs": []}
 
     def save():
-        (out / "session_b.json").write_text(json.dumps(rec, indent=1, default=str))
+        (out / f"session_{a.session}.json").write_text(json.dumps(rec, indent=1, default=str))
 
     def note(label, **kw):
         rec["steps"].append({"step": label, "t": round(time.time() - rec["started_wall"], 1), **kw})
@@ -93,7 +104,7 @@ def main() -> int:
         note("stopped", reason="cross-run restore failed; no smoke run is started")
         return 1
 
-    for run_id, with_action in RUNS:
+    for run_id, with_action in runs:
         label = f"{run_id}{'_action' if with_action else ''}"
         note(f"{label}_start", expected=cfg["runs"][run_id].get("expected_from_code"))
         r = p2_smoke.run(cfg, run_id, with_action, False)
@@ -102,6 +113,8 @@ def main() -> int:
         rec["runs"].append({"run": label, "valid": r.get("valid"), "summary": s})
         note(f"{label}_done", valid=r.get("valid"), invalid_reason=r.get("invalid_reason"),
              p1_sli=s.get("p1_sli"), p2_sli=s.get("p2_sli"), after_action=s.get("after_action"),
+             checks=[{"cmd": e.get("cmd"), "rc": e.get("rc"), "stdout": e.get("stdout")}
+                     for e in r.get("events", []) if e.get("event") == "check"],
              reset_s=(r.get("reset") or {}).get("duration_s"))
         if not r.get("valid"):
             note("stopped", reason=f"{label} invalid (T3 stopping rule)")
@@ -110,7 +123,7 @@ def main() -> int:
             return 1
 
     rec["passed"] = True
-    note("session_b_done", passed=True)
+    note(f"session_{a.session}_done", passed=True)
     return 0
 
 
