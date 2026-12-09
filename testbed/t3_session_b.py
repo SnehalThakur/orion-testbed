@@ -31,6 +31,7 @@ answers whether a Deployment `env` value wins over the shared ConfigMap loaded t
 
     python testbed/t3_session_b.py --golden golden_store/run-47894359784              # Session B
     python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session c  # Session C
+    python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session d  # Session D (P1, S1)
 """
 from __future__ import annotations
 
@@ -50,7 +51,9 @@ from orion_pilot import p2_reset as R, p2_smoke  # noqa: E402
 RUNS = [("C1", False), ("C2", False), ("C2", True), ("M1", False), ("M1", True)]
 # Session C (T3 tab, "Sessions"): B1 with an action run; B2 under both strategies, with an action run for
 # Recreate (B2R has no action run: under RollingUpdate the code gives no reason to expect a failure).
-SESSIONS = {"b": RUNS, "c": [("B1", False), ("B1", True), ("B2R", False), ("B2C", False), ("B2C", True)]}
+# Session D: P1 and S1, each with an action run. K1 stays out while its design is open (enabled: false).
+SESSIONS = {"b": RUNS, "c": [("B1", False), ("B1", True), ("B2R", False), ("B2C", False), ("B2C", True)],
+            "d": [("P1", False), ("P1", True), ("S1", False), ("S1", True)]}
 
 
 def main() -> int:
