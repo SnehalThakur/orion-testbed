@@ -1,4 +1,5 @@
-"""Phase 2 smoke runs (T3 draft, 22 Nov 2026; T3-draft-2 amendments 8 Dec 2026). Harness checks only;
+"""Phase 2 smoke runs (T3 draft, 22 Nov 2026; T3-draft-2 amendments 8 Dec 2026; T3-draft-3 additions
+10 Dec 2026: design points and Chaos Mesh classes). Harness checks only;
 never analysed as outcomes.
 
 One run = verified state -> design point (rollout strategy) -> token -> clean baseline ->
@@ -77,6 +78,29 @@ def target_revision(cfg: dict, name: str) -> str | None:
     return r.stdout.strip() or None if r.returncode == 0 else None
 
 
+def design_commands(cfg: dict, spec: dict, design: dict | None) -> list:
+    """T3-draft-3: kubectl steps that set a design point before the clean baseline, and what to wait for.
+    Keys: strategy (override of the run's own), replicas (of the target Deployment), load_users (0 stops
+    the load generator; any other value sets its USERS). The verified reset restores all of them."""
+    ns, lg = cfg["namespace"], cfg["reset"]["loadgenerator"]
+    steps = []
+    if not design:
+        return steps
+    if design.get("strategy"):
+        steps.append((["patch", "deployment", spec["target"], "-n", ns, "--type=merge", "-p",
+                       strategy_patch(design["strategy"])], None))
+    if design.get("replicas") is not None:
+        steps.append((["scale", f"deployment/{spec['target']}", f"--replicas={int(design['replicas'])}", "-n", ns],
+                      ("rollout", spec["target"])))
+    if design.get("load_users") is not None:
+        u = int(design["load_users"])
+        if u == 0:
+            steps.append((["scale", f"deployment/{lg}", "--replicas=0", "-n", ns], ("gone", lg)))
+        else:
+            steps.append((["set", "env", f"deployment/{lg}", f"USERS={u}", "-n", ns], ("rollout", lg)))
+    return steps
+
+
 def strategy_patch(kind: str) -> str:
     if kind == "Recreate":
         return json.dumps({"spec": {"strategy": {"type": "Recreate", "rollingUpdate": None}}})
@@ -102,12 +126,12 @@ def deploy_state(cfg: dict, name: str) -> dict:
     return {"status": {k: st.get(k) for k in keys}, "pods": pods}
 
 
-def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
+def run(cfg: dict, run_id: str, with_action: bool, dry: bool, design: dict | None = None) -> dict:
     spec = cfg["runs"][run_id]
     ns, tm = cfg["namespace"], cfg["timing"]
     golden = {} if dry else json.loads((p2_reset.golden_dir(cfg) / "golden.json").read_text())
     rec = {"run": run_id, "protocol_version": cfg["protocol_version"], "with_action": with_action,
-           "spec": spec, "events": [], "samples": [], "observations": []}
+           "design": design or {}, "spec": spec, "events": [], "samples": [], "observations": []}
 
     def event(name, **kw):
         rec["events"].append({"wall": time.time(), "event": name, **kw})
@@ -126,6 +150,19 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
         r = kubectl(["patch", "deployment", spec["target"], "-n", ns, "--type=merge", "-p",
                      strategy_patch(spec["strategy"])], check=False, dry=dry)
         event("strategy", kind=spec["strategy"], rc=r.returncode, stderr=r.stderr[-200:])
+    # 1b. other design settings (T3-draft-3); a failed step makes the run invalid
+    for cmd, wait in design_commands(cfg, spec, design):
+        r = kubectl(cmd, check=False, dry=dry)
+        ok_wait = True
+        if not dry and r.returncode == 0 and wait:
+            ok_wait = p2_reset.rollout_ok(cfg, wait[1]) if wait[0] == "rollout" else \
+                p2_reset.wait_no_pods(cfg, f"app={wait[1]}")
+        event("design", cmd=cmd, rc=r.returncode, waited=wait, wait_ok=ok_wait, stderr=r.stderr[-200:])
+        if r.returncode != 0 or not ok_wait:
+            rec["valid"] = False
+            rec["invalid_reason"] = "design_failed"
+            rec["reset"] = p2_reset.reset(cfg, dry)
+            return rec
     # 2. token and clean baseline (same rule as runner.run_episode)
     tok = obtain_token(cfg, dry)
     event("token", **tok)
@@ -144,10 +181,12 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
             event("preflight_reset", codes=codes)
         time.sleep(cfg["sli"]["probe_interval_s"])
     # 3. inject (T3-draft-2: record the revision first; a rejected injection makes the run invalid)
-    pre_rev = None if dry or spec["inject"][:2] == ["patch", "service"] else target_revision(cfg, spec["target"])
+    chaos = spec.get("chaos_manifest")
+    inject = ["apply", "-f", "-", "-n", ns] if chaos else spec["inject"]
+    pre_rev = None if dry or chaos or inject[:2] == ["patch", "service"] else target_revision(cfg, spec["target"])
     event("pre_inject_revision", revision=pre_rev)
     t0 = time.time()
-    r = kubectl(spec["inject"], check=False, dry=dry)
+    r = kubectl(inject, stdin=chaos, check=False, dry=dry) if chaos else kubectl(inject, check=False, dry=dry)
     event("inject", rc=r.returncode, stdout=r.stdout[-300:], stderr=r.stderr[-300:])
     if r.returncode != 0:
         rec["valid"] = False
@@ -179,7 +218,11 @@ def run(cfg: dict, run_id: str, with_action: bool, dry: bool) -> dict:
         ok, codes = p2_probe.probe_round(cfg, dry)
         rec["samples"].append([round(time.time() - t0, 2), ok, codes])
         time.sleep(cfg["sli"]["probe_interval_s"])
-    # 5. verified reset (restores template, strategy, selectors and both databases)
+    # 4b. remove a Chaos Mesh object before the reset (T3-draft-3; Paper 1 cleanup command)
+    if spec.get("cleanup"):
+        rc_ = kubectl(spec["cleanup"], check=False, dry=dry)
+        event("cleanup", rc=rc_.returncode, stderr=rc_.stderr[-200:])
+    # 5. verified reset (restores template, strategy, replicas, load, selectors and both databases)
     rr = p2_reset.reset(cfg, dry)
     rec["reset"] = rr
     rec["valid"] = bool(rr["ok"])

@@ -15,6 +15,13 @@
 #   - the userservice JWT is accepted as the frontend `token` cookie       -> R1 (baseline rounds of the /home target)
 #   - busybox grep exists in the probe image (curlimages/curl)            -> R1
 
+# Additions in T3-draft-3 (10 Dec 2026; from the publishability audit, before any Session E run):
+#   - design points per run (p2_smoke design_commands): replicas, load_users (0 stops the load
+#     generator), and a strategy override. The verified reset restores all of them.
+#   - second service: C2T, M1T, S1T are C2, M1, S1 on transactionhistory (same requests, limits,
+#     JVM options and probe delays as balancereader in the db35fea manifests).
+#   - Paper 1 reference classes RPK and RDK: chaos manifest, action and cleanup copied unchanged from
+#     protocol_p1.yaml (pod_kill_balancereader, db_pod_kill_ledger). Injected with kubectl apply -f -.
 # Amendments in T3-draft-2 (8 Dec 2026; from Session B run 47998558775 on GitHub, harness facts only):
 #   - M1 and P1: the API rejects a limit below the request (balancereader requests memory 256Mi and
 #     cpu 100m), so M1 was never injected. Both now set the request equal to the new limit.
@@ -22,7 +29,7 @@
 #   - p2_smoke: `rollout undo` is pinned with --to-revision to the revision recorded before injection.
 #     Unpinned, the M1 action rolled back to C2's crashing template left in the revision history.
 #   - p2_smoke: action runs also report rounds after the action and the time of stable recovery.
-protocol_version: "T3-draft-2"
+protocol_version: "T3-draft-3"
 namespace: boa
 probe_pod: sli-probe
 out_dir: runs_t3
@@ -143,3 +150,65 @@ runs:
       main Deployment's selector; whether that is safe is to verify. No injection is defined yet.
     inject: []
     action: [delete, deployment, frontend-canary, -n, boa, --ignore-not-found]
+
+  # ---- T3-draft-3 (10 Dec 2026) ----
+  C2T:
+    class: bad_release_crash_on_start
+    target: transactionhistory
+    strategy: Recreate
+    inject: [patch, deployment, transactionhistory, -n, boa, --type=json, -p, '[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["/orion-missing"]}]']
+    action: [rollout, undo, deployment/transactionhistory, -n, boa]
+    expected_from_code: "as C2, on the second service"
+  M1T:
+    class: resource_limit_memory
+    target: transactionhistory
+    strategy: Recreate
+    inject: [set, resources, deployment/transactionhistory, -n, boa, --limits=memory=128Mi, --requests=memory=128Mi]
+    action: [rollout, undo, deployment/transactionhistory, -n, boa]
+    expected_from_code: "as M1, on the second service (same JVM -Xms256m)"
+  S1T:
+    class: service_selector_change
+    target: transactionhistory
+    inject: [patch, service, transactionhistory, -n, boa, -p, '{"spec":{"selector":{"app":"transactionhistory-misconfigured"}}}']
+    action: [patch, service, transactionhistory, -n, boa, -p, '{"spec":{"selector":{"app":"transactionhistory"}}}']
+    expected_from_code: "as S1, on the second service"
+  RPK:
+    class: pod_kill_balancereader
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: p1-podkill, namespace: boa}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [boa], labelSelectors:\
+      \ {app: balancereader}}\n"
+    action:
+    - rollout
+    - restart
+    - deployment/balancereader
+    - -n
+    - boa
+    cleanup:
+    - delete
+    - podchaos
+    - p1-podkill
+    - -n
+    - boa
+    - --ignore-not-found
+    expected_from_code: Paper 1 reference class, copied unchanged from protocol_p1.yaml
+  RDK:
+    class: db_pod_kill_ledger
+    target: ledger-db
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: p1-dbkill, namespace: boa}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [boa], labelSelectors:\
+      \ {app: ledger-db}}\n"
+    action:
+    - rollout
+    - restart
+    - deployment/balancereader
+    - deployment/transactionhistory
+    - deployment/ledgerwriter
+    - -n
+    - boa
+    cleanup:
+    - delete
+    - podchaos
+    - p1-dbkill
+    - -n
+    - boa
+    - --ignore-not-found
+    expected_from_code: Paper 1 reference class, copied unchanged from protocol_p1.yaml

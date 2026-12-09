@@ -125,7 +125,12 @@ def test_strategy_patch():
 def test_every_enabled_run_is_well_formed():
     for rid, r in T3["runs"].items():
         assert isinstance(r["action"], list), rid
-        if r.get("enabled", True):
+        if r.get("enabled", True) and r.get("chaos_manifest"):   # T3-draft-3: Chaos Mesh classes
+            m = yaml.safe_load(r["chaos_manifest"])
+            assert m["metadata"]["namespace"] == "boa" and m["spec"]["selector"]["namespaces"] == ["boa"], rid
+            assert r["cleanup"][:2] == ["delete", m["kind"].lower()] and m["metadata"]["name"] in r["cleanup"], rid
+            assert "boa" in r["action"] and "boa" in r["cleanup"], rid
+        elif r.get("enabled", True):
             assert r["inject"] and all(isinstance(x, str) for x in r["inject"]), rid
             assert "boa" in r["inject"] and "boa" in r["action"], rid
             assert r.get("strategy") in (None, "RollingUpdate", "Recreate"), rid
@@ -166,3 +171,35 @@ def test_resource_injections_keep_request_at_most_limit():
         lim = [x for x in inj if x.startswith("--limits=")]
         req = [x for x in inj if x.startswith("--requests=")]
         assert lim and req and lim[0].split("=", 1)[1] == req[0].split("=", 1)[1], rid
+
+
+# ---- T3-draft-3 (10 Dec 2026) ----
+
+def test_design_commands_for_a_design_point():
+    cfg = yaml.safe_load(Path("protocol_t3.yaml").read_text())
+    spec = cfg["runs"]["B1"]
+    steps = p2_smoke.design_commands(cfg, spec, {"strategy": "Recreate", "replicas": 2, "load_users": 0})
+    cmds = [c for c, _ in steps]
+    assert cmds[0][:3] == ["patch", "deployment", "frontend"] and "Recreate" in cmds[0][-1]
+    assert cmds[1] == ["scale", "deployment/frontend", "--replicas=2", "-n", "boa"] and steps[1][1] == ("rollout", "frontend")
+    assert cmds[2] == ["scale", "deployment/loadgenerator", "--replicas=0", "-n", "boa"] and steps[2][1] == ("gone", "loadgenerator")
+    users = p2_smoke.design_commands(cfg, spec, {"load_users": 20})
+    assert users == [(["set", "env", "deployment/loadgenerator", "USERS=20", "-n", "boa"], ("rollout", "loadgenerator"))]
+    assert p2_smoke.design_commands(cfg, spec, None) == [] and p2_smoke.design_commands(cfg, spec, {}) == []
+
+
+def test_reference_classes_are_paper1_unchanged():
+    t3 = yaml.safe_load(Path("protocol_t3.yaml").read_text())["runs"]
+    p1 = yaml.safe_load(Path("protocol_p1.yaml").read_text())["fault_classes"]
+    for rid, key in (("RPK", "pod_kill_balancereader"), ("RDK", "db_pod_kill_ledger")):
+        for f in ("chaos_manifest", "action", "cleanup"):
+            assert t3[rid][f] == p1[key][f], (rid, f)
+
+
+def test_second_service_runs_mirror_the_first():
+    runs = yaml.safe_load(Path("protocol_t3.yaml").read_text())["runs"]
+    for a, b in (("C2", "C2T"), ("M1", "M1T"), ("S1", "S1T")):
+        swap = lambda v: json.loads(json.dumps(v).replace("balancereader", "transactionhistory"))
+        assert swap(runs[a]["inject"]) == runs[b]["inject"], b
+        assert swap(runs[a]["action"]) == runs[b]["action"], b
+        assert runs[a].get("strategy") == runs[b].get("strategy") and runs[b]["target"] == "transactionhistory"

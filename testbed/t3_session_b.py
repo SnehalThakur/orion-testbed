@@ -25,6 +25,15 @@ Whether each class is kept is judged afterwards from the records, by the rule in
 at least 3 bad rounds and a run of k = 3 within 60 s of injection in the no-action run
 ("manifested" in each summary), the action reverts the change, and the reset passes.
 
+Session E (10 Dec 2026, T3-draft-3) uses the same driver and X0 step: --session e1 and --session e2 (see
+SESSIONS). Rules, set before the first Session E run:
+  - a factor level is kept for a class if its no-action run manifests (same 60 s rule as T3, on the Phase 2
+    SLI) and its reset passes; action runs at new levels are not required, because each class's action was
+    shown to revert the change at the default point in Sessions B to D;
+  - a second-service class (C2T, M1T, S1T) is kept by the full T3 class rule (manifests, action reverts,
+    reset passes);
+  - a Paper 1 reference class (RPK, RDK) enters if it manifests and its reset passes; its action (rollout
+    restart) is Paper 1's and is not required to help, since Paper 1 found it irrelevant or harmful.
 Session C uses the same driver and the same X0 step: --session c runs B1, B1 + action, B2R, B2C, B2C + action.
 B1 also runs `printenv BALANCES_API_ADDR` in frontend at 30 s (checks_at_30s in protocol_t3.yaml), which
 answers whether a Deployment `env` value wins over the shared ConfigMap loaded through `envFrom`.
@@ -32,6 +41,8 @@ answers whether a Deployment `env` value wins over the shared ConfigMap loaded t
     python testbed/t3_session_b.py --golden golden_store/run-47894359784              # Session B
     python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session c  # Session C
     python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session d  # Session D (P1, S1)
+    python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session e1 # Session E, factor levels
+    python testbed/t3_session_b.py --golden golden_store/run-47894359784 --session e2 # Session E, services, Paper 1
 """
 from __future__ import annotations
 
@@ -52,8 +63,29 @@ RUNS = [("C1", False), ("C2", False), ("C2", True), ("M1", False), ("M1", True)]
 # Session C (T3 tab, "Sessions"): B1 with an action run; B2 under both strategies, with an action run for
 # Recreate (B2R has no action run: under RollingUpdate the code gives no reason to expect a failure).
 # Session D: P1 and S1, each with an action run. K1 stays out while its design is open (enabled: false).
+# Session E (T3-draft-3, publishability audit items 1 to 4), in two parts that run as parallel jobs:
+#   e1 = design-factor levels for each kept class: replicas 2, load 0 users, both (no action), plus B1 under
+#        Recreate. The default point (replicas 1, 5 users) was smoke-tested in Sessions B to D.
+#   e2 = second service (C2T, M1T, S1T) and Paper 1 reference classes (RPK, RDK), each with an action run.
+_KEPT = ["C2", "M1", "B1", "B2C", "S1"]
+_LEVELS = [{"replicas": 2}, {"load_users": 0}, {"replicas": 2, "load_users": 0}]
 SESSIONS = {"b": RUNS, "c": [("B1", False), ("B1", True), ("B2R", False), ("B2C", False), ("B2C", True)],
-            "d": [("P1", False), ("P1", True), ("S1", False), ("S1", True)]}
+            "d": [("P1", False), ("P1", True), ("S1", False), ("S1", True)],
+            "e1": [(c, False, d) for c in _KEPT for d in _LEVELS] + [("B1", False, {"strategy": "Recreate"})],
+            "e2": [(r, a) for r in ("C2T", "M1T", "S1T", "RPK", "RDK") for a in (False, True)]}
+
+
+def design_tag(design: dict | None) -> str:
+    if not design:
+        return ""
+    parts = []
+    if "strategy" in design:
+        parts.append({"Recreate": "rec", "RollingUpdate": "roll"}[design["strategy"]])
+    if "replicas" in design:
+        parts.append(f"r{design['replicas']}")
+    if "load_users" in design:
+        parts.append(f"l{design['load_users']}")
+    return "@" + "".join(parts)
 
 
 def main() -> int:
@@ -107,10 +139,13 @@ def main() -> int:
         note("stopped", reason="cross-run restore failed; no smoke run is started")
         return 1
 
-    for run_id, with_action in runs:
-        label = f"{run_id}{'_action' if with_action else ''}"
-        note(f"{label}_start", expected=cfg["runs"][run_id].get("expected_from_code"))
-        r = p2_smoke.run(cfg, run_id, with_action, False)
+    for item in runs:
+        run_id, with_action = item[0], item[1]
+        design = item[2] if len(item) > 2 else None
+        label = f"{run_id}{design_tag(design)}{'_action' if with_action else ''}"
+        note(f"{label}_start", expected=cfg["runs"][run_id].get("expected_from_code"), design=design)
+        r = p2_smoke.run(cfg, run_id, with_action, False, design=design) if design else \
+            p2_smoke.run(cfg, run_id, with_action, False)
         (out / f"{label}.json").write_text(json.dumps(r, default=str))
         s = r.get("summary", {})
         rec["runs"].append({"run": label, "valid": r.get("valid"), "summary": s})
