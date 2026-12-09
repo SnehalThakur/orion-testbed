@@ -1,0 +1,11 @@
+# Bank of Anthos images, pinned by digest in kubernetes-manifests at db35fea9fd090150e2398106aadb475576f80d94
+# (tag v0.6.11). The same 9 digests were on the node in T3 Session D run 48213148343 (node_end.json).
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/accounts-db@sha256:e86d6533bcd05bf9e4d7d495bf03b0a5ca571f526f3a419572b6df2c7913d588
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/balancereader@sha256:42a51d724d0537a5214b653d63c00fd60eb9d8ee0df3f396716c9e47262ae1ee
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/contacts@sha256:67be31ff16e6e8de0ca0f8ee8fa9c23a900d89b2127d9877e69c488384ef8c2a
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/frontend@sha256:5746f018f3d85475e25b8283bf8fb476e2501196bbe71e3ce144527e7280e7ae
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/ledger-db@sha256:b434822c3122bc3f4681741fc863c02f7bb2f476b0d6b307e2282b49d896c3dd
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/ledgerwriter@sha256:b66efed587c295788369459898e7ae5a5e15150c3fcd782170c19a8c4b31059d
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/loadgenerator@sha256:59928b82854e79bcf4c30561a6268fcb20a7a53275111b2fcb9174d28dc97a4c
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/transactionhistory@sha256:609acd4d93aed03139a59e3c4f58bedb695cf4649dbe6fae636d2f45bad3d811
+us-central1-docker.pkg.dev/bank-of-anthos-ci/bank-of-anthos/userservice@sha256:4fcd6638b5ba9ac29096e83ea04f4ff280d1c66874908c7e1156337cad459dc0
