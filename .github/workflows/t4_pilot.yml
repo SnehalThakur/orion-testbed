@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       sessions:
-        description: "Sessions to run, as a JSON list, e.g. [1,4,7,10,13]"
+        description: "Sessions to run: one number (1) or a list (1,4,7,10,13 or [1,4,7,10,13])"
         required: true
       start_at:
         description: "First episode index (resume of a single stopped session only; else 1)"
@@ -26,11 +26,36 @@ on:
 permissions:
   contents: read
 jobs:
+  # Turns the typed sessions into a checked list, so "1", "1,4" and "[1,4]" all work.
+  # Run 48481844713 failed here: the matrix needs a list, and a single number is not one.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      sessions: ${{ steps.p.outputs.sessions }}
+    steps:
+      - id: p
+        env:
+          SESSIONS_IN: ${{ inputs.sessions }}
+          START_AT: ${{ inputs.start_at }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          raw = os.environ["SESSIONS_IN"]
+          s = [int(x) for x in re.findall(r"\d+", raw)]
+          bad = [x for x in s if not 1 <= x <= 15]
+          if not s or bad or len(set(s)) != len(s) or re.sub(r"[\d\s,\[\]]", "", raw):
+              sys.exit(f"sessions must be numbers 1 to 15, each once; got {raw!r}")
+          if os.environ["START_AT"].strip() != "1" and len(s) != 1:
+              sys.exit("start_at other than 1 is for resuming one session only")
+          print("sessions", s)
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"sessions={json.dumps(s)}\n")
+          PY
   pilot:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        session: ${{ fromJSON(inputs.sessions) }}
+        session: ${{ fromJSON(needs.plan.outputs.sessions) }}
     # Pinned: ubuntu-latest (ubuntu26, kernel 7.0, run 46486120813) makes the JDK 17.0.4.1 in the
     # Bank of Anthos Java images crash at start (NPE in CgroupV2Subsystem.getInstance, OpenJDK JDK-8287073).
     # A pinned image also keeps the host from changing under the study.
