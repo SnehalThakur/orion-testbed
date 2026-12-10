@@ -1,0 +1,192 @@
+# ORION Phase 2, T4: pilot. DRAFT, 10 Dec 2026. NOT FROZEN.
+# Frozen at the git commit that precedes the first pilot episode; that commit and this file's SHA-256
+# are recorded in every episode file. Any later change is a logged amendment with a new protocol_version,
+# and episodes are never pooled across versions.
+#
+# Design: "ORION Phase 2: Research Design", tabs "T4: pilot plan" (Revision 3) and "T5" (Pilot sizing,
+# option B). Pilot episodes set design values for the T5 simulator only. They are never analysed as
+# evidence for RQ1 to RQ4 and never enter the main study.
+#
+# Every class spec below is copied unchanged from protocol_t3.yaml (T3-draft-3) and smoke-tested in T3
+# (Sessions B to E, GitHub runs 48125251706, 48142793145, 48213148343, 48392368284). A test checks the copy.
+# The SLI, debounce and manifest rule are those of T3; the outcome definition is Paper 1's (outcome.py).
+#
+# Decisions made for this file (10 Dec 2026, under Sonu's delegation of 9 Dec; to confirm with Dr Jain):
+#   D1  "SLI up at the decision time" = the last 3 probe rounds before t_action are all ok on the primary
+#       (Phase 2) SLI. Then the action is not run, and the episode stays in its arm (intention to treat).
+#       The same test is recorded in both arms, so the two arms can be compared on it.
+#   D2  Features are recorded at t_action in BOTH arms, before the action. The action follows at once.
+#   D3  Both arms of a replicate run in the same session (a complete block); order within a session is
+#       shuffled with the seed. Session placement spreads each cell's replicates over different sessions
+#       and waves (see p2_episode.make_schedule).
+#   D4  Sentinels: S1 with its fix and RPK with its restart, one at the start and one at the end of every
+#       session, order alternating by session. They are reported apart from the study cells.
+#   D5  An invalid episode is not repeated in the pilot. Its cause is recorded; the invalid rate is a
+#       pilot result.
+protocol_version: "T4-pilot-draft-1"
+namespace: boa
+probe_pod: sli-probe
+out_dir: runs_t4
+
+live_preflight:
+  kube_context: "kind-orion-p0"
+  expected_nodes: ["orion-p0-control-plane"]
+
+testbed:
+  app: "Bank of Anthos, commit db35fea9fd090150e2398106aadb475576f80d94, namespace boa"
+  deviations_from_upstream: "as protocol_p1.yaml (ENABLE_METRICS/TRACING false; userservice CPU limit 1000m)"
+  runner: "GitHub-hosted ubuntu-24.04, standard 4 vCPU / 16 GB (public repo); hardware recorded per job"
+
+sli:
+  primary: p2                             # all targets; p1 = the first p1_targets targets
+  probe_interval_s: 2
+  request_timeout_s: 2
+  round_timeout_s: 8
+  expected_codes: [200]
+  cookie_name: token
+  token:
+    login_url: "http://userservice:8080/login?username=testuser&password=bankofanthos"
+    file: /tmp/orion_token
+  p1_targets: 8
+  targets:
+    - http://balancereader:8080/ready
+    - http://ledgerwriter:8080/ready
+    - http://transactionhistory:8080/ready
+    - http://userservice:8080/ready
+    - http://contacts:8080/ready
+    - http://frontend:80/ready
+    - {url: "http://balancereader:8080/balances/1011226111", auth: true}
+    - {url: "http://transactionhistory:8080/transactions/1011226111", auth: true}
+    - {url: "http://frontend:80/home", cookie: true, body_must_not_contain: "$---"}
+
+timing:
+  baseline_s: 30
+  debounce_k: 3
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  t_action_s: 60
+  t_max_s: 600
+  window_w_s: 120                         # Paper 1: recovery = 120 s of ok rounds, no gap over max_gap_s
+  max_gap_s: 12
+  horizons_s: [135, 240, 480]             # Paper 1 horizons; 480 = t_max - window_w
+  up_at_decision_rounds: 3                # D1
+  observe_at_s: [10, 30, 90, 120, 180, 300, 450, 590]
+  episode_estimate_s: 840                 # upper estimate from T3 parts (T5 tab); used only by the budget rule
+  session_budget_s: 18000                 # no new episode starts if it could end after 5 h of session time
+
+reset:
+  golden_dir: golden_t4
+  log_dir: runs_reset
+  loadgenerator: loadgenerator
+  restart_after_restore: [balancereader, transactionhistory]
+  check_account: "1011226111"
+  local_routing: "883745000"
+  extra_objects:
+    - [deployment, frontend-canary]
+
+design:
+  seed: 20261210
+  arms: [action, no_action]
+  default_point: "db35fea manifests as deployed by testbed/setup.sh: target replicas 1, loadgenerator USERS 5"
+  default_instances: [C2, M1, B1, B2C, S1, C2T, M1T, S1T, RPK, RDK]
+  reps_per_arm_default: 4
+  other_points:                           # each smoke-tested in T3 Session E (run 48392368284, part e1)
+    - {run: C2, design: {replicas: 2}}
+    - {run: C2, design: {load_users: 0}}
+    - {run: C2, design: {replicas: 2, load_users: 0}}
+    - {run: M1, design: {replicas: 2}}
+    - {run: M1, design: {load_users: 0}}
+    - {run: M1, design: {replicas: 2, load_users: 0}}
+    - {run: B1, design: {replicas: 2}}
+    - {run: B1, design: {load_users: 0}}
+    - {run: B1, design: {replicas: 2, load_users: 0}}
+    - {run: B2C, design: {replicas: 2}}
+    - {run: B2C, design: {load_users: 0}}
+    - {run: B2C, design: {replicas: 2, load_users: 0}}
+    - {run: S1, design: {replicas: 2}}
+    - {run: S1, design: {load_users: 0}}
+    - {run: S1, design: {replicas: 2, load_users: 0}}
+    - {run: B1, design: {strategy: Recreate}}
+  reps_per_arm_other: 2
+  sessions: 15
+  waves: 3                                # sessions w, w+3, w+6, ... form wave w; one wave per day
+  sentinels:                              # D4
+    - {run: S1, arm: action}
+    - {run: RPK, arm: action}
+
+stopping:
+  - "X0 cross-run restore fails: no episode starts."
+  - "An injection is rejected, or a verified reset fails: the session stops; that episode is invalid."
+  - "Two invalid episodes in a row: the session stops for a harness check."
+  - "Session time budget: no new episode starts if it could end after session_budget_s."
+  - "A stopped session may be resumed once, on a fresh runner, from its first episode not run (workflow input start_at). The resume is logged."
+
+outcomes:                                 # computed after the session from the stored rounds; both arms alike
+  primary_sli: "p2 (all targets); the p1 SLI is computed alongside from the same rounds"
+  manifested: "T3 rule: within manifest_window_s, at least min_bad_rounds bad rounds and a run of debounce_k"
+  recovery_start: "outcome.recovery_start on rounds debounced with debounce_k (W = window_w_s, max_gap_s); None = censored"
+  recovered_by_h: "recovery_start <= h for each h in horizons_s"
+  itt: "analysed by assigned arm; action_taken and up_at_decision recorded for every episode"
+  pilot_quantities: "per-cell recovery by h; pooled within-cell spread of log recovery_start; session effect from sentinels and blocks; episode time; invalid rate and causes"
+
+runs:
+  C2:
+    class: bad_release_crash_on_start
+    target: balancereader
+    strategy: Recreate
+    inject: [patch, deployment, balancereader, -n, boa, --type=json, -p, '[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["/orion-missing"]}]']
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+  M1:
+    class: resource_limit_memory
+    target: balancereader
+    strategy: Recreate
+    inject: [set, resources, deployment/balancereader, -n, boa, --limits=memory=128Mi, --requests=memory=128Mi]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+  B1:
+    class: bad_config_ready_but_broken
+    target: frontend
+    strategy: RollingUpdate
+    inject: [set, env, deployment/frontend, -n, boa, "BALANCES_API_ADDR=balancereader-orion-missing:8080"]
+    action: [rollout, undo, deployment/frontend, -n, boa]
+  B2C:
+    class: bad_config_database_address
+    target: balancereader
+    strategy: Recreate
+    inject: [set, env, deployment/balancereader, -n, boa, "SPRING_DATASOURCE_URL=jdbc:postgresql://ledger-db-orion-missing:5432/postgresdb"]
+    action: [rollout, undo, deployment/balancereader, -n, boa]
+  S1:
+    class: service_selector_change
+    target: balancereader
+    inject: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader-misconfigured"}}}']
+    action: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader"}}}']
+  C2T:
+    class: bad_release_crash_on_start
+    target: transactionhistory
+    strategy: Recreate
+    inject: [patch, deployment, transactionhistory, -n, boa, --type=json, -p, '[{"op":"add","path":"/spec/template/spec/containers/0/command","value":["/orion-missing"]}]']
+    action: [rollout, undo, deployment/transactionhistory, -n, boa]
+  M1T:
+    class: resource_limit_memory
+    target: transactionhistory
+    strategy: Recreate
+    inject: [set, resources, deployment/transactionhistory, -n, boa, --limits=memory=128Mi, --requests=memory=128Mi]
+    action: [rollout, undo, deployment/transactionhistory, -n, boa]
+  S1T:
+    class: service_selector_change
+    target: transactionhistory
+    inject: [patch, service, transactionhistory, -n, boa, -p, '{"spec":{"selector":{"app":"transactionhistory-misconfigured"}}}']
+    action: [patch, service, transactionhistory, -n, boa, -p, '{"spec":{"selector":{"app":"transactionhistory"}}}']
+  RPK:
+    class: pod_kill_balancereader
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: p1-podkill, namespace: boa}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [boa], labelSelectors:\
+      \ {app: balancereader}}\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, podchaos, p1-podkill, -n, boa, --ignore-not-found]
+  RDK:
+    class: db_pod_kill_ledger
+    target: ledger-db
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: p1-dbkill, namespace: boa}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [boa], labelSelectors:\
+      \ {app: ledger-db}}\n"
+    action: [rollout, restart, deployment/balancereader, deployment/transactionhistory, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, p1-dbkill, -n, boa, --ignore-not-found]

@@ -7,7 +7,7 @@ They are not experiments and must not be read or cited as findings. No licence i
 read the code, but reuse needs the authors' permission. Workflows start only by hand from accounts with
 write access.
 
-## Status (29 Nov 2026)
+## Status (10 Dec 2026)
 
 | Part | State |
 |---|---|
@@ -16,11 +16,13 @@ write access.
 | `.github/workflows/t3_session_b.yml` (T3 Session B) | Run 47998558775 (8 Dec 2026, T3-draft-1): M1 never injected; fixed in T3-draft-2. Rerun 48125251706 (T3-draft-2): passed; C2 and M1 kept, C1 does not manifest (as predicted). X0: restore the stored golden state of run 47894359784 (`golden_store/`) into a fresh cluster; then smoke runs C1, C2, C2+action, M1, M1+action. Driver `testbed/t3_session_b.py`; pass rule in its header |
 | `.github/workflows/t3_session_c.yml` (T3 Session C) | Run 48142793145 (9 Dec 2026): passed. B1 and B2C kept; B2R fails only after 60 s (delayed outage); env wins over envFrom |
 | `.github/workflows/t3_session_d.yml` (T3 Session D) | Run 48213148343 (9 Dec 2026): passed. S1 kept; P1 does not manifest within 120 s (stuck rollout). T3 Sessions A to D complete |
-| `.github/workflows/t3_session_e.yml` (T3 Session E) | Written 10 Dec 2026, never run. Two parallel parts: e1 design-factor levels, e2 second service and Paper 1 reference classes (T3-draft-3) |
+| `.github/workflows/t3_session_e.yml` (T3 Session E) | Run 48392368284 (10 Dec 2026): both parts passed. e1: all 16 design-factor points manifest; e2: C2T, M1T, S1T kept, RPK and RDK enter. T3 complete |
+| `.github/workflows/t4_pilot.yml` (T4 pilot) | DRAFT, 10 Dec 2026, never run. Protocol `protocol_t4.yaml` (not frozen), schedule `schedule_t4.json` (15 sessions, 174 episodes, made from the protocol's seed and checked against it before every run), episode code `orion_pilot/p2_episode.py`, driver `testbed/t4_session.py`. Runs only after approval; pilot episodes set design values for later planning and are not findings |
 | `golden_store/run-47894359784/` | Golden state captured by Session A run 47894359784 (demo bank data of Bank of Anthos). Dump sha256 values are in its `golden.json` |
 | `testbed/` | Same versions and the same two deviations as the laptop testbed (see `testbed/versions.env`) |
 | `orion_pilot/` (runner, outcome, baseline), `protocol_p1.yaml` | Copied unchanged from the laptop repo `orion-pilot`, commit 0b5ad4e. sha256 in `HASHES.txt` |
 | `orion_pilot/` (p2_reset, p2_probe, p2_smoke), `protocol_t3.yaml`, `tests/test_p2.py` | Same files as in `orion-pilot`. p2_smoke.py, protocol_t3.yaml and tests/test_p2.py amended to T3-draft-2 on 8 Dec 2026 and T3-draft-3 on 10 Dec 2026, in both repos. sha256 in `HASHES.txt`; must equal the orion-pilot copies |
+| `orion_pilot/p2_episode.py`, `protocol_t4.yaml`, `schedule_t4.json`, `tests/test_t4.py` | Same files as in `orion-pilot` (T4 draft, 10 Dec 2026). sha256 in `HASHES.txt` |
 
 ## What G0 must answer
 

@@ -1,0 +1,118 @@
+# T4 pilot on GitHub-hosted runners: one job per session, each with its own X0 restore (as in T3).
+# Pilot episodes set design values for the T5 simulator only; never analysed as evidence for RQ1 to RQ4.
+# Protocol: protocol_t4.yaml; schedule: schedule_t4.json (checked against the protocol and its seed first).
+# Started by hand only (Actions tab -> "T4 pilot sessions" -> Run workflow). Nothing runs on push.
+# Waves (protocol_t4.yaml, design.waves): wave 1 = [1,4,7,10,13], wave 2 = [2,5,8,11,14], wave 3 = [3,6,9,12,15],
+# one wave per day. A stopped session is resumed once, alone, with start_at = its first episode not run.
+name: T4 pilot sessions
+on:
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: "Sessions to run, as a JSON list, e.g. [1,4,7,10,13]"
+        required: true
+      start_at:
+        description: "First episode index (resume of a single stopped session only; else 1)"
+        default: "1"
+      settle_s:
+        description: "Wait after setup before the session (s)"
+        default: "120"
+      golden:
+        description: "Stored golden state to restore (folder in golden_store/)"
+        default: "golden_store/run-47894359784"
+      coredns_replicas:
+        description: "coredns replicas (kind default 2, as on the laptop; keep 2 on the 4-vCPU runner)"
+        default: "2"
+permissions:
+  contents: read
+jobs:
+  pilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        session: ${{ fromJSON(inputs.sessions) }}
+    # Pinned: ubuntu-latest (ubuntu26, kernel 7.0, run 46486120813) makes the JDK 17.0.4.1 in the
+    # Bank of Anthos Java images crash at start (NPE in CgroupV2Subsystem.getInstance, OpenJDK JDK-8287073).
+    # A pinned image also keeps the host from changing under the study.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350   # GitHub's job limit is 360; the session budget rule stops new episodes at 5 h
+    env:
+      OUT: out
+      ORION_KUBE_CONTEXT: kind-orion-p0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (resolved 9 Dec 2026)
+
+      - name: Record runner
+        run: |
+          mkdir -p "$OUT"
+          {
+            echo "run_id ${{ github.run_id }} attempt ${{ github.run_attempt }} sha ${{ github.sha }}"
+            echo "runner ${RUNNER_NAME:-?} image ${ImageOS:-?} ${ImageVersion:-?}"
+            date -u +%FT%TZ; uname -a; nproc; lscpu | grep -E 'Model name|^CPU\(s\)|Thread|MHz' || true
+            free -m; df -h /; cat /etc/os-release | head -3
+          } > "$OUT/runner.txt" 2>&1
+          sha256sum orion_pilot/*.py protocol_p1.yaml protocol_t3.yaml protocol_t4.yaml schedule_t4.json testbed/* golden_store/*/* > "$OUT/repo_sha256.txt"
+
+      - name: Start host sampler
+        run: |
+          nohup bash testbed/sampler.sh > /dev/null 2>&1 &
+          echo $! > sampler.pid
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5 (resolved 9 Dec 2026)
+        with:
+          python-version: "3.12"
+
+      - name: Python deps
+        run: |
+          pip install -r requirements.txt
+          pip freeze > "$OUT/pip_freeze.txt"; python --version >> "$OUT/pip_freeze.txt"
+
+      - name: Check schedule against protocol (before building anything)
+        run: python -m orion_pilot.p2_episode --protocol protocol_t4.yaml --check-schedule schedule_t4.json
+
+      - name: Build testbed
+        env:
+          COREDNS_REPLICAS: ${{ inputs.coredns_replicas }}
+        run: |
+          echo "$PWD/bin" >> "$GITHUB_PATH"   # pinned kind/kubectl/helm for all later steps
+          bash testbed/setup.sh
+          bin/kubectl version > "$OUT/kubectl_server_version.txt" 2>&1 || true
+
+      - name: Settle
+        run: sleep "${{ inputs.settle_s }}"
+
+      - name: Pilot session ${{ matrix.session }}
+        run: |
+          echo "session_start $(date -u +%s)" >> "$OUT/setup_times.txt"
+          python testbed/t4_session.py --session "${{ matrix.session }}" --golden "${{ inputs.golden }}" \
+            --start-at "${{ inputs.start_at }}" 2>&1 | tee "$OUT/session_${{ matrix.session }}_console.txt"
+          rc=${PIPESTATUS[0]}
+          echo "session_end $(date -u +%s)" >> "$OUT/setup_times.txt"
+          exit $rc
+
+      - name: Collect
+        if: always()
+        run: |
+          kill "$(cat sampler.pid)" 2>/dev/null || true
+          export PATH="$PWD/bin:$PATH"
+          kubectl get pods -A -o wide > "$OUT/pods_all_end.txt" 2>&1 || true
+          kubectl get events -A --sort-by=.lastTimestamp > "$OUT/events_end.txt" 2>&1 || true
+          kubectl describe node > "$OUT/node_describe_end.txt" 2>&1 || true
+          mkdir -p "$OUT/logs_end"
+          for p in $(kubectl get pods -n boa -o name 2>/dev/null); do n=${p#pod/}
+            kubectl logs -n boa "$n" --all-containers --tail=300 > "$OUT/logs_end/$n.log" 2>&1 || true
+            kubectl logs -n boa "$n" --all-containers --previous --tail=300 > "$OUT/logs_end/$n.previous.log" 2>&1 || true
+          done
+          kubectl get node -o json > "$OUT/node_end.json" 2>&1 || true
+          kubectl get pods -n chaos-mesh -o jsonpath='{range .items[*]}{.metadata.name}{" "}{range .status.containerStatuses[*]}{.image}{" "}{.imageID}{" "}{end}{"\n"}{end}' > "$OUT/chaos_mesh_images.txt" 2>&1 || true
+          docker system df > "$OUT/docker_df_end.txt" 2>&1 || true
+          df -h / > "$OUT/disk_end.txt"; free -m > "$OUT/mem_end.txt"
+          cp -r golden_t4 runs_reset "$OUT/" 2>/dev/null || true
+          (cd "$OUT" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2 > SHA256SUMS)
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4 (resolved 9 Dec 2026)
+        if: always()
+        with:
+          name: t4-s${{ matrix.session }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          retention-days: 3   # public repo: download at once, then the copy in runs_*/ is the record

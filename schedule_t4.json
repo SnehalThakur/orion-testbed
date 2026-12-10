@@ -1,0 +1,2363 @@
+{
+ "protocol_version": "T4-pilot-draft-1",
+ "protocol_sha256": "feece54088348b6797a20bac721d13c08c6cc57fb627362b8620734da492264d",
+ "seed": 20261210,
+ "sessions": [
+  {
+   "session": 1,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s01-01",
+     "session": 1,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s01-02",
+     "session": 1,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s01-03",
+     "session": 1,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "strategy": "Recreate"
+     },
+     "cell": "B1@rec",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s01-04",
+     "session": 1,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s01-05",
+     "session": 1,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "C2@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s01-06",
+     "session": 1,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s01-07",
+     "session": 1,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "strategy": "Recreate"
+     },
+     "cell": "B1@rec",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s01-08",
+     "session": 1,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s01-09",
+     "session": 1,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s01-10",
+     "session": 1,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "C2@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s01-11",
+     "session": 1,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s01-12",
+     "session": 1,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 2,
+   "wave": 2,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s02-01",
+     "session": 2,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s02-02",
+     "session": 2,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s02-03",
+     "session": 2,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "strategy": "Recreate"
+     },
+     "cell": "B1@rec",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s02-04",
+     "session": 2,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s02-05",
+     "session": 2,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "strategy": "Recreate"
+     },
+     "cell": "B1@rec",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s02-06",
+     "session": 2,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s02-07",
+     "session": 2,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s02-08",
+     "session": 2,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "C2@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s02-09",
+     "session": 2,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s02-10",
+     "session": 2,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "C2@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s02-11",
+     "session": 2,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s02-12",
+     "session": 2,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 3,
+   "wave": 3,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s03-01",
+     "session": 3,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "S1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s03-02",
+     "session": 3,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "S1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s03-03",
+     "session": 3,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s03-04",
+     "session": 3,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s03-05",
+     "session": 3,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s03-06",
+     "session": 3,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s03-07",
+     "session": 3,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s03-08",
+     "session": 3,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s03-09",
+     "session": 3,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s03-10",
+     "session": 3,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s03-11",
+     "session": 3,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s03-12",
+     "session": 3,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 4,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s04-01",
+     "session": 4,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s04-02",
+     "session": 4,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B2C@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s04-03",
+     "session": 4,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "S1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s04-04",
+     "session": 4,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s04-05",
+     "session": 4,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s04-06",
+     "session": 4,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "S1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s04-07",
+     "session": 4,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B2C@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s04-08",
+     "session": 4,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s04-09",
+     "session": 4,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s04-10",
+     "session": 4,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s04-11",
+     "session": 4,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s04-12",
+     "session": 4,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 5,
+   "wave": 2,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s05-01",
+     "session": 5,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s05-02",
+     "session": 5,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s05-03",
+     "session": 5,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s05-04",
+     "session": 5,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s05-05",
+     "session": 5,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B2C@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s05-06",
+     "session": 5,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s05-07",
+     "session": 5,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "M1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s05-08",
+     "session": 5,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s05-09",
+     "session": 5,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "M1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s05-10",
+     "session": 5,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B2C@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s05-11",
+     "session": 5,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s05-12",
+     "session": 5,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 6,
+   "wave": 3,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s06-01",
+     "session": 6,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s06-02",
+     "session": 6,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "M1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s06-03",
+     "session": 6,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s06-04",
+     "session": 6,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s06-05",
+     "session": 6,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "M1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s06-06",
+     "session": 6,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "S1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s06-07",
+     "session": 6,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {},
+     "cell": "B1",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s06-08",
+     "session": 6,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s06-09",
+     "session": 6,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "C2T",
+     "design": {},
+     "cell": "C2T",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s06-10",
+     "session": 6,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "S1@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s06-11",
+     "session": 6,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s06-12",
+     "session": 6,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 7,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s07-01",
+     "session": 7,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "S1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s07-02",
+     "session": 7,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s07-03",
+     "session": 7,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s07-04",
+     "session": 7,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s07-05",
+     "session": 7,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "S1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s07-06",
+     "session": 7,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "S1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s07-07",
+     "session": 7,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s07-08",
+     "session": 7,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s07-09",
+     "session": 7,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s07-10",
+     "session": 7,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "S1@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s07-11",
+     "session": 7,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s07-12",
+     "session": 7,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 8,
+   "wave": 2,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s08-01",
+     "session": 8,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "S1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s08-02",
+     "session": 8,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "S1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s08-03",
+     "session": 8,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "M1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s08-04",
+     "session": 8,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s08-05",
+     "session": 8,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s08-06",
+     "session": 8,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s08-07",
+     "session": 8,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s08-08",
+     "session": 8,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s08-09",
+     "session": 8,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "M1@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s08-10",
+     "session": 8,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s08-11",
+     "session": 8,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s08-12",
+     "session": 8,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 9,
+   "wave": 3,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s09-01",
+     "session": 9,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s09-02",
+     "session": 9,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s09-03",
+     "session": 9,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s09-04",
+     "session": 9,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s09-05",
+     "session": 9,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s09-06",
+     "session": 9,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "M1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s09-07",
+     "session": 9,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {},
+     "cell": "C2",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s09-08",
+     "session": 9,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s09-09",
+     "session": 9,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "M1@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s09-10",
+     "session": 9,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s09-11",
+     "session": 9,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s09-12",
+     "session": 9,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 10,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s10-01",
+     "session": 10,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s10-02",
+     "session": 10,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s10-03",
+     "session": 10,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s10-04",
+     "session": 10,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s10-05",
+     "session": 10,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B2C@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s10-06",
+     "session": 10,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s10-07",
+     "session": 10,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s10-08",
+     "session": 10,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B2C@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s10-09",
+     "session": 10,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s10-10",
+     "session": 10,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "RDK",
+     "design": {},
+     "cell": "RDK",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s10-11",
+     "session": 10,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s10-12",
+     "session": 10,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 11,
+   "wave": 2,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s11-01",
+     "session": 11,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s11-02",
+     "session": 11,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s11-03",
+     "session": 11,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s11-04",
+     "session": 11,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s11-05",
+     "session": 11,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s11-06",
+     "session": 11,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B2C@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s11-07",
+     "session": 11,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "B2C@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s11-08",
+     "session": 11,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s11-09",
+     "session": 11,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s11-10",
+     "session": 11,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s11-11",
+     "session": 11,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s11-12",
+     "session": 11,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 12,
+   "wave": 3,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s12-01",
+     "session": 12,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "C2@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s12-02",
+     "session": 12,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s12-03",
+     "session": 12,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "C2@r2l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s12-04",
+     "session": 12,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "B1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "B1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s12-05",
+     "session": 12,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s12-06",
+     "session": 12,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 3,
+     "arm": "no_action",
+     "episode_id": "s12-07",
+     "session": 12,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 3,
+     "arm": "action",
+     "episode_id": "s12-08",
+     "session": 12,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {},
+     "cell": "M1",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s12-09",
+     "session": 12,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s12-10",
+     "session": 12,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s12-11",
+     "session": 12,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s12-12",
+     "session": 12,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 13,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s13-01",
+     "session": 13,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "C2@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s13-02",
+     "session": 13,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "M1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s13-03",
+     "session": 13,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "C2@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s13-04",
+     "session": 13,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 4,
+     "arm": "no_action",
+     "episode_id": "s13-05",
+     "session": 13,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "C2@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s13-06",
+     "session": 13,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "replicas": 2,
+      "load_users": 0
+     },
+     "cell": "C2@r2l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s13-07",
+     "session": 13,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "M1@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s13-08",
+     "session": 13,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "default",
+     "rep": 4,
+     "arm": "action",
+     "episode_id": "s13-09",
+     "session": 13,
+     "index": 9
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s13-10",
+     "session": 13,
+     "index": 10
+    }
+   ]
+  },
+  {
+   "session": 14,
+   "wave": 2,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s14-01",
+     "session": 14,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B2C@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s14-02",
+     "session": 14,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "C2@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s14-03",
+     "session": 14,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "M1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s14-04",
+     "session": 14,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "M1",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "M1@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s14-05",
+     "session": 14,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B2C@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s14-06",
+     "session": 14,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s14-07",
+     "session": 14,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "C2",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "C2@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s14-08",
+     "session": 14,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s14-09",
+     "session": 14,
+     "index": 9
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s14-10",
+     "session": 14,
+     "index": 10
+    }
+   ]
+  },
+  {
+   "session": 15,
+   "wave": 3,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s15-01",
+     "session": 15,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B2C@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s15-02",
+     "session": 15,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "B2C@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s15-03",
+     "session": 15,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "episode_id": "s15-04",
+     "session": 15,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s15-05",
+     "session": 15,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "S1T",
+     "design": {},
+     "cell": "S1T",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "episode_id": "s15-06",
+     "session": 15,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "M1T",
+     "design": {},
+     "cell": "M1T",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s15-07",
+     "session": 15,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "episode_id": "s15-08",
+     "session": 15,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "B2C",
+     "design": {},
+     "cell": "B2C",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "episode_id": "s15-09",
+     "session": 15,
+     "index": 9
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s15-10",
+     "session": 15,
+     "index": 10
+    }
+   ]
+  }
+ ]
+}
