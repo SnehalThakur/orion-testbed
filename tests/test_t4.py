@@ -162,13 +162,16 @@ def test_dry_episode_at_a_design_point_sets_it():
 @needs_testbed
 def test_session_driver_dry_run(tmp_path):
     env = {**os.environ, "OUT": str(tmp_path)}
+    stored = sorted((ROOT / "runs_t4").rglob("*")) if (ROOT / "runs_t4").exists() else []
     r = subprocess.run([sys.executable, "testbed/t4_session.py", "--session", "13", "--golden",
                         "golden_store/run-47894359784", "--dry-run"], cwd=ROOT, env=env,
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     rec = json.loads((tmp_path / "t4s13" / "session_13.json").read_text())
     assert rec["completed"] and len(rec["episodes"]) == 10 and rec["protocol_sha256"] == SHA
-    assert not (ROOT / "golden_t4").exists() and not (ROOT / "runs_t4").exists()
+    # a dry run writes nothing into the repo: no golden copy, no change to stored pilot records
+    assert not (ROOT / "golden_t4").exists()
+    assert (sorted((ROOT / "runs_t4").rglob("*")) if (ROOT / "runs_t4").exists() else []) == stored
 
 
 class FakeCluster:

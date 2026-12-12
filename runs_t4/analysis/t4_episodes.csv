@@ -1,0 +1,175 @@
+episode_id,session,wave,cpu,index,role,run,cell,point,rep,arm,valid,invalid_reason,action_taken,t_action,t_features,up_at_decision_p2,episode_s,reset_s,p2_manifested,p2_rs,p2_by135,p2_by240,p2_by480,p2_max_gap_s,p1_manifested,p1_rs,p1_by135,p1_by240,p1_by480,p1_max_gap_s
+s01-01,1,1,AMD EPYC 7763 64-Core Processor,1,sentinel,S1,S1,sentinel,0,action,True,,True,63.68,63.36,False,706.4,73.46,True,64.16,True,True,True,5.210000000000001,True,64.16,True,True,True,5.210000000000001
+s01-02,1,1,AMD EPYC 7763 64-Core Processor,2,study,S1T,S1T,default,3,action,True,,True,62.17,61.86,False,707.6,72.9,True,62.94,True,True,True,4.859999999999999,True,62.94,True,True,True,4.859999999999999
+s01-03,1,1,AMD EPYC 7763 64-Core Processor,3,study,M1T,M1T,default,2,action,True,,True,62.49,62.21,False,707.6,73.4,True,125.72,True,True,True,5.140000000000001,True,125.72,True,True,True,5.140000000000001
+s01-04,1,1,AMD EPYC 7763 64-Core Processor,4,study,B1,B1@rec,other,1,no_action,True,,False,,61.06,False,717.9,84.84,True,,False,False,False,3.319999999999993,True,17.96,True,True,True,3.319999999999993
+s01-05,1,1,AMD EPYC 7763 64-Core Processor,5,study,S1T,S1T,default,3,no_action,True,,False,,61.05,False,708.8,73.62,True,,False,False,False,5.670000000000016,True,,False,False,False,5.670000000000016
+s01-06,1,1,AMD EPYC 7763 64-Core Processor,6,study,C2,C2@r2,other,1,action,True,,True,60.89,60.59,False,766.9,73.82,True,122.8,True,True,True,5.090000000000003,True,122.8,True,True,True,5.090000000000003
+s01-07,1,1,AMD EPYC 7763 64-Core Processor,7,study,M1T,M1T,default,2,no_action,True,,False,,61.79,False,768.7,133.98,True,,False,False,False,5.1200000000000045,True,,False,False,False,5.1200000000000045
+s01-08,1,1,AMD EPYC 7763 64-Core Processor,8,study,B1,B1@rec,other,1,action,True,,True,60.82,60.48,False,707.6,73.62,True,78.67,True,True,True,3.280000000000001,True,78.67,True,True,True,3.280000000000001
+s01-09,1,1,AMD EPYC 7763 64-Core Processor,9,study,B2C,B2C,default,2,no_action,True,,False,,64.29,False,773.1,134.33,True,,False,False,False,8.559999999999945,True,,False,False,False,8.559999999999945
+s01-10,1,1,AMD EPYC 7763 64-Core Processor,10,study,B2C,B2C,default,2,action,True,,True,64.32,64.02,False,707.6,73.74,True,130.93,True,True,True,5.170000000000002,True,130.93,True,True,True,5.170000000000002
+s01-11,1,1,AMD EPYC 7763 64-Core Processor,11,study,C2,C2@r2,other,1,no_action,True,,False,,62.21,False,832.0,133.58,True,,False,False,False,5.409999999999997,True,,False,False,False,5.409999999999997
+s01-12,1,1,AMD EPYC 7763 64-Core Processor,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,62.18,61.82,False,767.2,134.47,True,62.51,True,True,True,4.75,True,62.51,True,True,True,4.75
+s02-01,2,2,AMD EPYC 7763 64-Core Processor,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,61.47,61.13,False,769.3,134.57,True,62.2,True,True,True,5.490000000000002,True,62.2,True,True,True,5.490000000000002
+s02-02,2,2,AMD EPYC 7763 64-Core Processor,2,study,B2C,B2C,default,3,no_action,True,,False,,60.67,False,769.7,133.95,True,,False,False,False,8.180000000000007,True,,False,False,False,8.180000000000007
+s02-03,2,2,AMD EPYC 7763 64-Core Processor,3,study,S1T,S1T,default,4,action,True,,True,60.82,60.53,False,707.8,73.44,True,61.09,True,True,True,4.480000000000004,True,61.09,True,True,True,4.480000000000004
+s02-04,2,2,AMD EPYC 7763 64-Core Processor,4,study,B1,B1@rec,other,2,no_action,True,,False,,60.53,False,719.7,84.2,True,,False,False,False,3.180000000000007,True,18.17,True,True,True,3.180000000000007
+s02-05,2,2,AMD EPYC 7763 64-Core Processor,5,study,M1T,M1T,default,3,action,True,,True,61.33,61.05,False,707.7,73.63,True,126.29,True,True,True,4.549999999999997,True,126.29,True,True,True,4.549999999999997
+s02-06,2,2,AMD EPYC 7763 64-Core Processor,6,study,B1,B1@rec,other,2,action,True,,True,62.49,62.17,False,706.9,73.57,True,79.07,True,True,True,4.2,True,79.07,True,True,True,4.2
+s02-07,2,2,AMD EPYC 7763 64-Core Processor,7,study,M1T,M1T,default,3,no_action,True,,False,,61.26,False,771.9,134.73,True,,False,False,False,5.510000000000019,True,,False,False,False,5.510000000000019
+s02-08,2,2,AMD EPYC 7763 64-Core Processor,8,study,S1T,S1T,default,4,no_action,True,,False,,63.84,False,707.6,73.37,True,,False,False,False,5.25,True,,False,False,False,5.25
+s02-09,2,2,AMD EPYC 7763 64-Core Processor,9,study,C2,C2@r2,other,2,no_action,True,,False,,60.05,False,830.2,134.87,True,,False,False,False,5.639999999999986,True,,False,False,False,5.639999999999986
+s02-10,2,2,AMD EPYC 7763 64-Core Processor,10,study,B2C,B2C,default,3,action,True,,True,62.61,62.3,False,705.7,73.94,True,130.52,True,True,True,6.040000000000006,True,130.52,True,True,True,6.040000000000006
+s02-11,2,2,AMD EPYC 7763 64-Core Processor,11,study,C2,C2@r2,other,2,action,True,,True,63.89,63.59,False,769.9,73.54,True,127.34,True,True,True,5.490000000000009,True,127.34,True,True,True,5.490000000000009
+s02-12,2,2,AMD EPYC 7763 64-Core Processor,12,sentinel,S1,S1,sentinel,0,action,True,,True,64.05,63.75,False,707.8,73.76,True,64.38,True,True,True,5.260000000000002,True,64.38,True,True,True,5.260000000000002
+s03-01,3,3,Intel(R) Xeon(R) 6975P-C,1,sentinel,S1,S1,sentinel,0,action,True,,True,61.1,60.86,False,704.2,71.48,True,61.96,True,True,True,5.099999999999994,True,61.96,True,True,True,5.099999999999994
+s03-02,3,3,Intel(R) Xeon(R) 6975P-C,2,study,S1,S1@l0,other,1,no_action,True,,False,,61.7,False,706.3,65.28,True,,False,False,False,2.309999999999995,True,,False,False,False,2.309999999999995
+s03-03,3,3,Intel(R) Xeon(R) 6975P-C,3,study,S1,S1@l0,other,1,action,True,,True,61.96,61.77,False,707.4,65.91,True,62.13,True,True,True,2.3599999999999994,True,62.13,True,True,True,2.3599999999999994
+s03-04,3,3,Intel(R) Xeon(R) 6975P-C,4,study,B1,B1,default,1,action,True,,True,61.56,61.38,False,703.3,70.98,True,74.62,True,True,True,3.080000000000041,False,,False,False,False,3.080000000000041
+s03-05,3,3,Intel(R) Xeon(R) 6975P-C,5,study,B1,B1,default,1,no_action,True,,False,,61.8,False,716.4,84.43,True,,False,False,False,2.920000000000016,False,,False,False,False,2.920000000000016
+s03-06,3,3,Intel(R) Xeon(R) 6975P-C,6,study,C2T,C2T,default,1,action,True,,True,62.47,62.27,False,704.6,71.64,True,125.03,True,True,True,5.150000000000006,True,125.03,True,True,True,5.150000000000006
+s03-07,3,3,Intel(R) Xeon(R) 6975P-C,7,study,B2C,B2C,default,4,action,True,,True,61.12,60.91,False,704.5,71.91,True,129.98,True,True,True,5.090000000000003,True,129.98,True,True,True,5.090000000000003
+s03-08,3,3,Intel(R) Xeon(R) 6975P-C,8,study,M1T,M1T,default,4,action,True,,True,62.8,62.61,False,705.4,72.35,True,125.19,True,True,True,5.099999999999994,True,125.19,True,True,True,5.099999999999994
+s03-09,3,3,Intel(R) Xeon(R) 6975P-C,9,study,B2C,B2C,default,4,no_action,True,,False,,64.1,False,768.6,132.22,True,,False,False,False,8.210000000000036,True,,False,False,False,8.210000000000036
+s03-10,3,3,Intel(R) Xeon(R) 6975P-C,10,study,C2T,C2T,default,1,no_action,True,,False,,61.01,False,764.6,131.94,True,,False,False,False,5.1200000000000045,True,,False,False,False,5.1200000000000045
+s03-11,3,3,Intel(R) Xeon(R) 6975P-C,11,study,M1T,M1T,default,4,no_action,True,,False,,62.08,False,765.5,132.4,True,,False,False,False,5.170000000000016,True,,False,False,False,5.170000000000016
+s03-12,3,3,Intel(R) Xeon(R) 6975P-C,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,60.7,60.5,False,765.7,132.43,True,61.92,True,True,True,4.770000000000001,True,61.92,True,True,True,4.770000000000001
+s04-01,4,1,AMD EPYC 7763 64-Core Processor,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,63.83,63.5,False,768.3,134.4,True,64.13,True,True,True,5.530000000000001,True,64.13,True,True,True,5.530000000000001
+s04-02,4,1,AMD EPYC 7763 64-Core Processor,2,study,B1,B1,default,2,action,True,,True,62.31,62.03,False,705.7,72.8,True,74.77,True,True,True,3.3499999999999943,False,,False,False,False,3.3499999999999943
+s04-03,4,1,AMD EPYC 7763 64-Core Processor,3,study,B2C,B2C@l0,other,1,action,True,,True,62.07,61.77,False,707.7,67.31,True,124.33,True,True,True,2.6499999999999986,True,124.33,True,True,True,2.6499999999999986
+s04-04,4,1,AMD EPYC 7763 64-Core Processor,4,study,S1,S1@l0,other,2,no_action,True,,False,,61.39,False,706.6,67.55,True,,False,False,False,2.479999999999997,True,,False,False,False,2.479999999999997
+s04-05,4,1,AMD EPYC 7763 64-Core Processor,5,study,C2T,C2T,default,2,no_action,True,,False,,61.61,False,769.8,134.2,True,,False,False,False,5.259999999999991,True,,False,False,False,5.259999999999991
+s04-06,4,1,AMD EPYC 7763 64-Core Processor,6,study,B1,B1,default,2,no_action,True,,False,,61.61,False,717.8,84.86,True,,False,False,False,3.4300000000000033,False,,False,False,False,3.4300000000000033
+s04-07,4,1,AMD EPYC 7763 64-Core Processor,7,study,S1,S1@l0,other,2,action,True,,True,61.68,61.38,False,708.7,67.64,True,61.94,True,True,True,2.559999999999995,True,61.94,True,True,True,2.559999999999995
+s04-08,4,1,AMD EPYC 7763 64-Core Processor,8,study,B2C,B2C@l0,other,1,no_action,True,,False,,61.86,False,769.7,128.67,True,,False,False,False,6.219999999999999,True,,False,False,False,6.219999999999999
+s04-09,4,1,AMD EPYC 7763 64-Core Processor,9,study,B1,B1@r2l0,other,1,no_action,True,,False,,62.02,False,729.7,78.85,True,,False,False,False,2.489999999999995,False,,False,False,False,2.489999999999995
+s04-10,4,1,AMD EPYC 7763 64-Core Processor,10,study,B1,B1@r2l0,other,1,action,True,,True,62.38,62.07,False,718.6,67.74,True,75.93,True,True,True,2.6300000000000026,False,,False,False,False,2.6300000000000026
+s04-11,4,1,AMD EPYC 7763 64-Core Processor,11,study,C2T,C2T,default,2,action,True,,True,60.76,60.46,False,705.8,73.49,True,122.67,True,True,True,4.640000000000001,True,122.67,True,True,True,4.640000000000001
+s04-12,4,1,AMD EPYC 7763 64-Core Processor,12,sentinel,S1,S1,sentinel,0,action,True,,True,64.36,64.06,False,705.8,73.81,True,64.69,True,True,True,4.680000000000003,True,64.69,True,True,True,4.680000000000003
+s05-01,5,2,Intel(R) Xeon(R) 6975P-C,1,sentinel,S1,S1,sentinel,0,action,True,,True,61.75,61.53,False,703.1,70.77,True,61.91,True,True,True,4.73,True,61.91,True,True,True,4.73
+s05-02,5,2,Intel(R) Xeon(R) 6975P-C,2,study,B1,B1@r2l0,other,2,action,True,,True,62.27,62.07,False,716.4,65.26,True,86.02,True,True,True,2.3800000000000026,False,,False,False,False,2.3800000000000026
+s05-03,5,2,Intel(R) Xeon(R) 6975P-C,3,study,B1,B1,default,3,action,True,,True,60.36,60.17,False,705.4,71.35,True,73.91,True,True,True,2.7900000000000205,False,,False,False,False,2.7900000000000205
+s05-04,5,2,Intel(R) Xeon(R) 6975P-C,4,study,C2T,C2T,default,3,no_action,True,,False,,61.83,False,765.5,132.03,True,,False,False,False,5.210000000000008,True,,False,False,False,5.210000000000008
+s05-05,5,2,Intel(R) Xeon(R) 6975P-C,5,study,B1,B1,default,3,no_action,True,,False,,61.68,False,715.4,82.12,True,,False,False,False,2.919999999999959,False,,False,False,False,2.919999999999959
+s05-06,5,2,Intel(R) Xeon(R) 6975P-C,6,study,B2C,B2C@l0,other,2,no_action,True,,False,,61.84,False,768.5,126.03,True,,False,False,False,6.310000000000002,True,,False,False,False,6.310000000000002
+s05-07,5,2,Intel(R) Xeon(R) 6975P-C,7,study,C2T,C2T,default,3,action,True,,True,60.93,60.73,False,705.5,71.87,True,123.23,True,True,True,4.899999999999999,True,123.23,True,True,True,4.899999999999999
+s05-08,5,2,Intel(R) Xeon(R) 6975P-C,8,study,M1,M1@r2l0,other,1,action,True,,True,60.47,60.27,False,765.6,65.7,True,123.34,True,True,True,2.710000000000008,True,123.34,True,True,True,2.710000000000008
+s05-09,5,2,Intel(R) Xeon(R) 6975P-C,9,study,B1,B1@r2l0,other,2,no_action,True,,False,,60.12,False,727.5,75.81,True,,False,False,False,2.3400000000000034,False,,False,False,False,2.3400000000000034
+s05-10,5,2,Intel(R) Xeon(R) 6975P-C,10,study,M1,M1@r2l0,other,1,no_action,True,,False,,60.21,False,827.5,125.88,True,,False,False,False,2.3200000000000003,True,,False,False,False,2.3200000000000003
+s05-11,5,2,Intel(R) Xeon(R) 6975P-C,11,study,B2C,B2C@l0,other,2,action,True,,True,62.06,61.87,False,706.5,65.73,True,124.21,True,True,True,2.3700000000000045,True,124.21,True,True,True,2.3700000000000045
+s05-12,5,2,Intel(R) Xeon(R) 6975P-C,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,63.65,63.45,False,765.5,132.73,True,63.83,True,True,True,5.18,True,63.83,True,True,True,5.18
+s06-01,6,3,AMD EPYC 7763 64-Core Processor,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,61.74,61.35,False,770.2,134.88,True,62.26,True,True,True,4.890000000000001,True,62.26,True,True,True,4.890000000000001
+s06-02,6,3,AMD EPYC 7763 64-Core Processor,2,study,B1,B1,default,4,action,True,,True,61.1,60.78,False,705.7,73.11,True,74.93,True,True,True,3.26,False,,False,False,False,3.26
+s06-03,6,3,AMD EPYC 7763 64-Core Processor,3,study,M1,M1@r2l0,other,2,action,True,,True,60.67,60.33,False,770.8,67.69,True,127.84,True,True,True,2.710000000000001,True,127.84,True,True,True,2.710000000000001
+s06-04,6,3,AMD EPYC 7763 64-Core Processor,4,study,C2,C2,default,1,no_action,True,,False,,61.17,False,768.9,134.42,True,,False,False,False,5.219999999999999,True,,False,False,False,5.219999999999999
+s06-05,6,3,AMD EPYC 7763 64-Core Processor,5,study,C2,C2,default,1,action,True,,True,60.87,60.57,False,706.7,73.72,True,125.05,True,True,True,5.109999999999999,True,125.05,True,True,True,5.109999999999999
+s06-06,6,3,AMD EPYC 7763 64-Core Processor,6,study,M1,M1@r2l0,other,2,no_action,True,,False,,60.47,False,831.1,127.87,True,,False,False,False,2.700000000000003,True,,False,False,False,2.700000000000003
+s06-07,6,3,AMD EPYC 7763 64-Core Processor,7,study,S1,S1@r2l0,other,1,action,True,,True,61.64,61.34,False,766.8,67.0,True,61.88,True,True,True,2.539999999999999,True,61.88,True,True,True,2.539999999999999
+s06-08,6,3,AMD EPYC 7763 64-Core Processor,8,study,B1,B1,default,4,no_action,True,,False,,61.21,False,715.7,84.01,True,,False,False,False,3.3600000000000136,False,,False,False,False,3.3600000000000136
+s06-09,6,3,AMD EPYC 7763 64-Core Processor,9,study,C2T,C2T,default,4,no_action,True,,False,,62.93,False,767.8,134.35,True,,False,False,False,5.6299999999999955,True,,False,False,False,5.6299999999999955
+s06-10,6,3,AMD EPYC 7763 64-Core Processor,10,study,C2T,C2T,default,4,action,True,,True,61.74,61.45,False,706.9,73.39,True,123.97,True,True,True,5.1299999999999955,True,123.97,True,True,True,5.1299999999999955
+s06-11,6,3,AMD EPYC 7763 64-Core Processor,11,study,S1,S1@r2l0,other,1,no_action,True,,False,,61.42,False,767.6,67.33,True,,False,False,False,2.509999999999998,True,,False,False,False,2.509999999999998
+s06-12,6,3,AMD EPYC 7763 64-Core Processor,12,sentinel,S1,S1,sentinel,0,action,True,,True,63.48,63.19,False,706.9,73.7,True,63.76,True,True,True,6.130000000000003,True,63.76,True,True,True,6.130000000000003
+s07-01,7,1,Intel(R) Xeon(R) 6975P-C,1,sentinel,S1,S1,sentinel,0,action,True,,True,63.31,63.07,False,705.0,71.43,True,63.49,True,True,True,4.190000000000001,True,63.49,True,True,True,4.190000000000001
+s07-02,7,1,Intel(R) Xeon(R) 6975P-C,2,study,S1,S1@r2,other,1,action,True,,True,63.9,63.69,False,764.5,72.01,True,64.42,True,True,True,4.6200000000000045,True,64.42,True,True,True,4.6200000000000045
+s07-03,7,1,Intel(R) Xeon(R) 6975P-C,3,study,C2,C2,default,2,action,True,,True,62.46,62.23,False,705.4,71.61,True,126.36,True,True,True,4.509999999999991,True,126.36,True,True,True,4.509999999999991
+s07-04,7,1,Intel(R) Xeon(R) 6975P-C,4,study,RDK,RDK,default,1,action,True,,True,61.85,61.61,False,766.7,133.26,True,98.7,True,True,True,6.1200000000000045,True,98.7,True,True,True,6.1200000000000045
+s07-05,7,1,Intel(R) Xeon(R) 6975P-C,5,study,RDK,RDK,default,1,no_action,True,,False,,63.67,False,705.4,71.63,True,97.06,True,True,True,5.13000000000001,True,97.06,True,True,True,5.13000000000001
+s07-06,7,1,Intel(R) Xeon(R) 6975P-C,6,study,S1,S1@r2,other,1,no_action,True,,False,,61.87,False,764.5,71.22,True,,False,False,False,5.479999999999961,True,,False,False,False,5.479999999999961
+s07-07,7,1,Intel(R) Xeon(R) 6975P-C,7,study,S1,S1@r2l0,other,2,action,True,,True,61.89,61.69,False,765.6,64.95,True,62.06,True,True,True,2.3700000000000045,True,62.06,True,True,True,2.3700000000000045
+s07-08,7,1,Intel(R) Xeon(R) 6975P-C,8,study,B1,B1@r2,other,1,no_action,True,,False,,60.4,False,727.7,83.32,True,,False,False,False,3.009999999999991,False,,False,False,False,3.009999999999991
+s07-09,7,1,Intel(R) Xeon(R) 6975P-C,9,study,C2,C2,default,2,no_action,True,,False,,62.67,False,764.5,131.77,True,,False,False,False,5.3799999999999955,True,,False,False,False,5.3799999999999955
+s07-10,7,1,Intel(R) Xeon(R) 6975P-C,10,study,B1,B1@r2,other,1,action,True,,True,61.02,60.82,False,716.5,71.41,True,72.86,True,True,True,2.9399999999999977,False,,False,False,False,2.9399999999999977
+s07-11,7,1,Intel(R) Xeon(R) 6975P-C,11,study,S1,S1@r2l0,other,2,no_action,True,,False,,61.82,False,765.7,65.66,True,,False,False,False,2.3299999999999983,True,,False,False,False,2.3299999999999983
+s07-12,7,1,Intel(R) Xeon(R) 6975P-C,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,63.48,63.28,False,766.6,131.95,True,63.68,True,True,True,5.1299999999999955,True,63.68,True,True,True,5.1299999999999955
+s08-01,8,2,AMD EPYC 9V45 96-Core Processor,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,62.03,61.83,False,765.3,132.69,True,62.23,True,True,True,5.100000000000001,True,62.23,True,True,True,5.100000000000001
+s08-02,8,2,AMD EPYC 9V45 96-Core Processor,2,study,S1,S1@r2,other,2,action,True,,True,64.08,63.88,False,765.6,72.27,True,64.91,True,True,True,4.520000000000003,True,64.91,True,True,True,4.520000000000003
+s08-03,8,2,AMD EPYC 9V45 96-Core Processor,3,study,S1,S1@r2,other,2,no_action,True,,False,,62.88,False,766.7,72.31,True,,False,False,False,5.149999999999977,True,,False,False,False,5.149999999999977
+s08-04,8,2,AMD EPYC 9V45 96-Core Processor,4,study,M1,M1@r2,other,1,action,True,,True,60.41,60.2,False,764.5,71.75,True,121.84,True,True,True,5.449999999999996,True,121.84,True,True,True,5.449999999999996
+s08-05,8,2,AMD EPYC 9V45 96-Core Processor,5,study,RDK,RDK,default,2,no_action,True,,False,,64.43,False,704.6,71.49,True,98.65,True,True,True,6.32,True,98.65,True,True,True,6.32
+s08-06,8,2,AMD EPYC 9V45 96-Core Processor,6,study,C2,C2,default,3,action,True,,True,63.08,62.87,False,705.4,72.21,True,125.44,True,True,True,5.130000000000003,True,125.44,True,True,True,5.130000000000003
+s08-07,8,2,AMD EPYC 9V45 96-Core Processor,7,study,B1,B1@r2,other,2,no_action,True,,False,,61.33,False,727.4,83.17,True,,False,False,False,2.960000000000001,False,,False,False,False,2.960000000000001
+s08-08,8,2,AMD EPYC 9V45 96-Core Processor,8,study,B1,B1@r2,other,2,action,True,,True,61.12,60.92,False,715.6,71.55,True,80.67,True,True,True,2.9500000000000455,False,,False,False,False,2.9500000000000455
+s08-09,8,2,AMD EPYC 9V45 96-Core Processor,9,study,C2,C2,default,3,no_action,True,,False,,61.7,False,766.6,132.07,True,,False,False,False,5.25,True,,False,False,False,5.25
+s08-10,8,2,AMD EPYC 9V45 96-Core Processor,10,study,M1,M1@r2,other,1,no_action,True,,False,,60.77,False,826.0,132.47,True,,False,False,False,5.230000000000018,True,,False,False,False,5.230000000000018
+s08-11,8,2,AMD EPYC 9V45 96-Core Processor,11,study,RDK,RDK,default,2,action,True,,True,65.19,64.84,False,765.4,132.33,True,97.82,True,True,True,5.579999999999998,True,97.82,True,True,True,5.579999999999998
+s08-12,8,2,AMD EPYC 9V45 96-Core Processor,12,sentinel,S1,S1,sentinel,0,action,True,,True,61.93,61.67,False,705.6,71.93,True,62.63,True,True,True,5.049999999999997,True,62.63,True,True,True,5.049999999999997
+s09-01,9,3,Intel(R) Xeon(R) 6975P-C,1,sentinel,S1,S1,sentinel,0,action,True,,True,61.36,61.13,False,703.2,71.41,True,61.52,True,True,True,5.039999999999999,True,61.52,True,True,True,5.039999999999999
+s09-02,9,3,Intel(R) Xeon(R) 6975P-C,2,study,RDK,RDK,default,3,action,True,,True,60.53,60.27,False,765.6,132.23,True,96.37,True,True,True,5.980000000000004,True,96.37,True,True,True,5.980000000000004
+s09-03,9,3,Intel(R) Xeon(R) 6975P-C,3,study,M1,M1,default,1,no_action,True,,False,,60.88,False,766.5,132.47,True,,False,False,False,5.279999999999973,True,,False,False,False,5.279999999999973
+s09-04,9,3,Intel(R) Xeon(R) 6975P-C,4,study,RDK,RDK,default,3,no_action,True,,False,,64.5,False,705.6,71.21,True,96.81,True,True,True,6.659999999999997,True,96.81,True,True,True,6.659999999999997
+s09-05,9,3,Intel(R) Xeon(R) 6975P-C,5,study,RPK,RPK,default,1,no_action,True,,False,,60.62,False,705.6,71.74,True,61.4,True,True,True,4.820000000000004,True,61.4,True,True,True,4.820000000000004
+s09-06,9,3,Intel(R) Xeon(R) 6975P-C,6,study,C2,C2,default,4,action,True,,True,60.66,60.45,False,705.3,71.86,True,122.39,True,True,True,5.099999999999994,True,122.39,True,True,True,5.099999999999994
+s09-07,9,3,Intel(R) Xeon(R) 6975P-C,7,study,M1,M1@r2,other,2,no_action,True,,False,,60.02,False,824.8,131.82,True,,False,False,False,5.149999999999977,True,,False,False,False,5.149999999999977
+s09-08,9,3,Intel(R) Xeon(R) 6975P-C,8,study,C2,C2,default,4,no_action,True,,False,,62.46,False,767.6,132.08,True,,False,False,False,5.380000000000052,True,,False,False,False,5.380000000000052
+s09-09,9,3,Intel(R) Xeon(R) 6975P-C,9,study,RPK,RPK,default,1,action,True,,True,63.91,63.67,False,766.5,132.75,True,64.18,True,True,True,4.609999999999999,True,64.18,True,True,True,4.609999999999999
+s09-10,9,3,Intel(R) Xeon(R) 6975P-C,10,study,M1,M1@r2,other,2,action,True,,True,61.19,60.99,False,766.8,71.93,True,124.75,True,True,True,4.539999999999999,True,124.75,True,True,True,4.539999999999999
+s09-11,9,3,Intel(R) Xeon(R) 6975P-C,11,study,M1,M1,default,1,action,True,,True,63.61,63.39,False,704.3,71.77,True,125.95,True,True,True,5.140000000000001,True,125.95,True,True,True,5.140000000000001
+s09-12,9,3,Intel(R) Xeon(R) 6975P-C,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,61.86,61.66,False,764.4,131.6,True,62.06,True,True,True,4.220000000000002,True,62.06,True,True,True,4.220000000000002
+s10-01,10,1,Intel(R) Xeon(R) 6975P-C,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,60.27,60.03,False,764.4,132.27,True,64.6,True,True,True,5.0,True,64.6,True,True,True,5.0
+s10-02,10,1,Intel(R) Xeon(R) 6975P-C,2,study,RPK,RPK,default,2,no_action,True,,False,,63.6,False,704.3,71.82,True,63.96,True,True,True,4.739999999999998,True,63.96,True,True,True,4.739999999999998
+s10-03,10,1,Intel(R) Xeon(R) 6975P-C,3,study,S1,S1,default,1,no_action,True,,False,,61.89,False,705.4,72.06,True,,False,False,False,5.409999999999968,True,,False,False,False,5.409999999999968
+s10-04,10,1,Intel(R) Xeon(R) 6975P-C,4,study,RDK,RDK,default,4,no_action,True,,False,,62.82,False,704.4,71.31,True,97.15,True,True,True,6.140000000000001,True,97.15,True,True,True,6.140000000000001
+s10-05,10,1,Intel(R) Xeon(R) 6975P-C,5,study,S1,S1,default,1,action,True,,True,60.26,60.05,False,703.4,71.12,True,60.66,True,True,True,5.640000000000001,True,60.66,True,True,True,5.640000000000001
+s10-06,10,1,Intel(R) Xeon(R) 6975P-C,6,study,B2C,B2C@r2l0,other,1,no_action,True,,False,,61.98,False,828.7,125.91,True,,False,False,False,6.310000000000009,True,,False,False,False,6.310000000000009
+s10-07,10,1,Intel(R) Xeon(R) 6975P-C,7,study,M1,M1,default,2,no_action,True,,False,,61.17,False,766.6,132.14,True,,False,False,False,5.490000000000009,True,,False,False,False,5.490000000000009
+s10-08,10,1,Intel(R) Xeon(R) 6975P-C,8,study,M1,M1,default,2,action,True,,True,64.5,64.3,False,706.4,71.52,True,127.04,True,True,True,5.519999999999996,True,127.04,True,True,True,5.519999999999996
+s10-09,10,1,Intel(R) Xeon(R) 6975P-C,9,study,B2C,B2C@r2l0,other,1,action,True,,True,60.42,60.22,False,766.7,65.56,True,123.1,True,True,True,2.4499999999999886,True,123.1,True,True,True,2.4499999999999886
+s10-10,10,1,Intel(R) Xeon(R) 6975P-C,10,study,RPK,RPK,default,2,action,True,,True,63.52,63.31,False,767.6,132.78,True,63.72,True,True,True,5.050000000000001,True,63.72,True,True,True,5.050000000000001
+s10-11,10,1,Intel(R) Xeon(R) 6975P-C,11,study,RDK,RDK,default,4,action,True,,True,63.75,63.51,False,766.7,133.09,True,96.61,True,True,True,6.47999999999999,True,96.61,True,True,True,6.47999999999999
+s10-12,10,1,Intel(R) Xeon(R) 6975P-C,12,sentinel,S1,S1,sentinel,0,action,True,,True,60.25,60.05,False,704.3,71.09,True,61.1,True,True,True,4.76,True,61.1,True,True,True,4.76
+s11-01,11,2,AMD EPYC 7763 64-Core Processor,1,sentinel,S1,S1,sentinel,0,action,True,,True,63.41,63.09,False,708.4,73.13,True,63.67,True,True,True,5.030000000000001,True,63.67,True,True,True,5.030000000000001
+s11-02,11,2,AMD EPYC 7763 64-Core Processor,2,study,M1,M1,default,3,action,True,,True,61.71,61.37,False,710.0,76.98,True,128.64,True,True,True,5.289999999999992,True,128.64,True,True,True,5.289999999999992
+s11-03,11,2,AMD EPYC 7763 64-Core Processor,3,study,RPK,RPK,default,3,no_action,True,,False,,60.27,False,705.8,73.22,True,63.01,True,True,True,5.140000000000001,True,63.01,True,True,True,5.140000000000001
+s11-04,11,2,AMD EPYC 7763 64-Core Processor,4,study,S1,S1,default,2,no_action,True,,False,,61.32,False,709.9,74.2,True,,False,False,False,5.719999999999999,True,,False,False,False,5.719999999999999
+s11-05,11,2,AMD EPYC 7763 64-Core Processor,5,study,B1,B1@l0,other,1,action,True,,True,60.4,60.1,False,706.9,67.38,True,71.83,True,True,True,2.6099999999999994,False,,False,False,False,2.6099999999999994
+s11-06,11,2,AMD EPYC 7763 64-Core Processor,6,study,RPK,RPK,default,3,action,True,,True,63.99,63.65,False,769.9,134.4,True,64.32,True,True,True,5.289999999999999,True,64.32,True,True,True,5.289999999999999
+s11-07,11,2,AMD EPYC 7763 64-Core Processor,7,study,B2C,B2C@r2l0,other,2,no_action,True,,False,,60.55,False,831.2,128.98,True,,False,False,False,6.310000000000002,True,,False,False,False,6.310000000000002
+s11-08,11,2,AMD EPYC 7763 64-Core Processor,8,study,B2C,B2C@r2l0,other,2,action,True,,True,60.81,60.5,False,768.7,67.95,True,123.97,True,True,True,2.719999999999999,True,123.97,True,True,True,2.719999999999999
+s11-09,11,2,AMD EPYC 7763 64-Core Processor,9,study,M1,M1,default,3,no_action,True,,False,,64.17,False,769.0,134.25,True,,False,False,False,5.189999999999998,True,,False,False,False,5.189999999999998
+s11-10,11,2,AMD EPYC 7763 64-Core Processor,10,study,B1,B1@l0,other,1,no_action,True,,False,,62.05,False,717.8,78.3,True,,False,False,False,2.490000000000002,False,,False,False,False,2.490000000000002
+s11-11,11,2,AMD EPYC 7763 64-Core Processor,11,study,S1,S1,default,2,action,True,,True,61.51,61.2,False,706.8,73.68,True,62.27,True,True,True,5.540000000000003,True,62.27,True,True,True,5.540000000000003
+s11-12,11,2,AMD EPYC 7763 64-Core Processor,12,sentinel,RPK,RPK,sentinel,0,action,True,,True,64.34,63.97,False,766.9,134.54,True,64.62,True,True,True,4.699999999999996,True,64.62,True,True,True,4.699999999999996
+s12-01,12,3,Intel(R) Xeon(R) 6975P-C,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,61.71,61.43,False,766.2,132.07,True,62.08,True,True,True,4.390000000000001,True,62.08,True,True,True,4.390000000000001
+s12-02,12,3,Intel(R) Xeon(R) 6975P-C,2,study,C2,C2@r2l0,other,1,no_action,True,,False,,61.87,False,827.6,126.38,True,,False,False,False,2.3200000000000003,True,,False,False,False,2.3200000000000003
+s12-03,12,3,Intel(R) Xeon(R) 6975P-C,3,study,B1,B1@l0,other,2,no_action,True,,False,,60.07,False,719.6,77.51,True,,False,False,False,2.3299999999999983,False,,False,False,False,2.3299999999999983
+s12-04,12,3,Intel(R) Xeon(R) 6975P-C,4,study,C2,C2@r2l0,other,1,action,True,,True,62.11,61.91,False,765.7,65.31,True,124.91,True,True,True,2.6199999999999903,True,124.91,True,True,True,2.6199999999999903
+s12-05,12,3,Intel(R) Xeon(R) 6975P-C,5,study,B1,B1@l0,other,2,action,True,,True,60.31,60.12,False,704.3,65.21,True,71.27,True,True,True,2.3700000000000045,False,,False,False,False,2.3700000000000045
+s12-06,12,3,Intel(R) Xeon(R) 6975P-C,6,study,M1,M1,default,4,action,True,,True,60.28,60.09,False,703.4,71.52,True,121.9,True,True,True,5.1200000000000045,True,121.9,True,True,True,5.1200000000000045
+s12-07,12,3,Intel(R) Xeon(R) 6975P-C,7,study,S1,S1,default,3,no_action,True,,False,,61.49,False,705.4,72.07,True,,False,False,False,5.109999999999985,True,,False,False,False,5.109999999999985
+s12-08,12,3,Intel(R) Xeon(R) 6975P-C,8,study,S1,S1,default,3,action,True,,True,63.73,63.54,False,703.6,71.96,True,63.89,True,True,True,5.4,True,63.89,True,True,True,5.4
+s12-09,12,3,Intel(R) Xeon(R) 6975P-C,9,study,M1,M1,default,4,no_action,True,,False,,61.73,False,766.5,132.12,True,,False,False,False,5.25,True,,False,False,False,5.25
+s12-10,12,3,Intel(R) Xeon(R) 6975P-C,10,study,RPK,RPK,default,4,action,True,,True,63.47,63.28,False,766.6,132.48,True,63.67,True,True,True,5.1200000000000045,True,63.67,True,True,True,5.1200000000000045
+s12-11,12,3,Intel(R) Xeon(R) 6975P-C,11,study,RPK,RPK,default,4,no_action,True,,False,,60.21,False,704.4,71.83,True,63.97,True,True,True,4.369999999999997,True,63.97,True,True,True,4.369999999999997
+s12-12,12,3,Intel(R) Xeon(R) 6975P-C,12,sentinel,S1,S1,sentinel,0,action,True,,True,63.12,62.93,False,703.6,71.67,True,63.35,True,True,True,4.53,True,63.35,True,True,True,4.53
+s13-01,13,1,AMD EPYC 9V74 80-Core Processor,1,sentinel,S1,S1,sentinel,0,action,True,,True,64.55,64.28,False,707.2,72.87,True,65.09,True,True,True,4.75,True,65.09,True,True,True,4.75
+s13-02,13,1,AMD EPYC 9V74 80-Core Processor,2,study,C2,C2@l0,other,1,action,True,,True,60.89,60.66,False,705.8,66.66,True,122.49,True,True,True,2.6599999999999966,True,122.49,True,True,True,2.6599999999999966
+s13-03,13,1,AMD EPYC 9V74 80-Core Processor,3,study,M1,M1@l0,other,1,no_action,True,,False,,61.05,False,770.4,127.46,True,,False,False,False,2.4000000000000057,True,,False,False,False,2.4000000000000057
+s13-04,13,1,AMD EPYC 9V74 80-Core Processor,4,study,C2,C2@l0,other,1,no_action,True,,False,,61.06,False,769.7,127.74,True,,False,False,False,2.420000000000016,True,,False,False,False,2.420000000000016
+s13-05,13,1,AMD EPYC 9V74 80-Core Processor,5,study,S1,S1,default,4,no_action,True,,False,,64.02,False,706.9,72.77,True,,False,False,False,5.430000000000007,True,,False,False,False,5.430000000000007
+s13-06,13,1,AMD EPYC 9V74 80-Core Processor,6,study,C2,C2@r2l0,other,2,no_action,True,,False,,61.1,False,830.4,127.45,True,,False,False,False,2.5500000000000114,True,,False,False,False,2.5500000000000114
+s13-07,13,1,AMD EPYC 9V74 80-Core Processor,7,study,C2,C2@r2l0,other,2,action,True,,True,60.88,60.63,False,771.5,71.67,True,122.74,True,True,True,2.6299999999999955,True,122.74,True,True,True,2.6299999999999955
+s13-08,13,1,AMD EPYC 9V74 80-Core Processor,8,study,M1,M1@l0,other,1,action,True,,True,61.36,61.11,False,710.6,67.21,True,122.69,True,True,True,2.539999999999999,True,122.69,True,True,True,2.539999999999999
+s13-09,13,1,AMD EPYC 9V74 80-Core Processor,9,study,S1,S1,default,4,action,True,,True,61.82,61.58,False,706.4,72.38,True,62.03,True,True,True,5.109999999999999,True,62.03,True,True,True,5.109999999999999
+s13-10,13,1,AMD EPYC 9V74 80-Core Processor,10,sentinel,RPK,RPK,sentinel,0,action,True,,True,60.5,60.21,False,769.5,136.65,True,64.2,True,True,True,5.060000000000002,True,64.2,True,True,True,5.060000000000002
+s14-01,14,2,AMD EPYC 7763 64-Core Processor,1,sentinel,RPK,RPK,sentinel,0,action,True,,True,63.71,63.38,False,769.4,134.41,True,64.02,True,True,True,5.100000000000001,True,64.02,True,True,True,5.100000000000001
+s14-02,14,2,AMD EPYC 7763 64-Core Processor,2,study,B2C,B2C@r2,other,1,action,True,,True,60.69,60.39,False,767.1,73.4,True,124.09,True,True,True,5.469999999999999,True,124.09,True,True,True,5.469999999999999
+s14-03,14,2,AMD EPYC 7763 64-Core Processor,3,study,C2,C2@l0,other,2,no_action,True,,False,,61.79,False,767.8,127.93,True,,False,False,False,2.480000000000004,True,,False,False,False,2.480000000000004
+s14-04,14,2,AMD EPYC 7763 64-Core Processor,4,study,M1,M1@l0,other,2,no_action,True,,False,,60.36,False,769.3,129.06,True,,False,False,False,2.5600000000000023,True,,False,False,False,2.5600000000000023
+s14-05,14,2,AMD EPYC 7763 64-Core Processor,5,study,M1,M1@l0,other,2,action,True,,True,60.59,60.24,False,706.7,67.21,True,127.63,True,True,True,2.6699999999999946,True,127.63,True,True,True,2.6699999999999946
+s14-06,14,2,AMD EPYC 7763 64-Core Processor,6,study,B2C,B2C@r2,other,1,no_action,True,,False,,62.72,False,832.2,134.55,True,,False,False,False,8.299999999999955,True,,False,False,False,8.299999999999955
+s14-07,14,2,AMD EPYC 7763 64-Core Processor,7,study,S1T,S1T,default,1,no_action,True,,False,,61.8,False,709.8,73.92,True,,False,False,False,5.490000000000009,True,,False,False,False,5.490000000000009
+s14-08,14,2,AMD EPYC 7763 64-Core Processor,8,study,C2,C2@l0,other,2,action,True,,True,62.16,61.86,False,707.7,67.51,True,124.68,True,True,True,2.6899999999999977,True,124.68,True,True,True,2.6899999999999977
+s14-09,14,2,AMD EPYC 7763 64-Core Processor,9,study,S1T,S1T,default,1,action,True,,True,62.96,62.67,False,706.8,73.92,True,63.22,True,True,True,4.46,True,63.22,True,True,True,4.46
+s14-10,14,2,AMD EPYC 7763 64-Core Processor,10,sentinel,S1,S1,sentinel,0,action,True,,True,62.5,62.17,False,705.8,73.43,True,62.81,True,True,True,4.719999999999999,True,62.81,True,True,True,4.719999999999999
+s15-01,15,3,Intel(R) Xeon(R) 6975P-C,1,sentinel,S1,S1,sentinel,0,action,True,,True,61.82,61.59,False,705.0,71.53,True,61.99,True,True,True,5.4,True,61.99,True,True,True,5.4
+s15-02,15,3,Intel(R) Xeon(R) 6975P-C,2,study,B2C,B2C@r2,other,2,action,True,,True,62.32,62.13,False,764.5,71.68,True,130.16,True,True,True,4.800000000000011,True,130.16,True,True,True,4.800000000000011
+s15-03,15,3,Intel(R) Xeon(R) 6975P-C,3,study,B2C,B2C@r2,other,2,no_action,True,,False,,60.9,False,825.8,132.13,True,,False,False,False,8.200000000000045,True,,False,False,False,8.200000000000045
+s15-04,15,3,Intel(R) Xeon(R) 6975P-C,4,study,S1T,S1T,default,2,no_action,True,,False,,60.59,False,704.3,71.82,True,,False,False,False,5.5,True,,False,False,False,5.5
+s15-05,15,3,Intel(R) Xeon(R) 6975P-C,5,study,M1T,M1T,default,1,no_action,True,,False,,61.5,False,764.6,132.5,True,,False,False,False,5.530000000000001,True,,False,False,False,5.530000000000001
+s15-06,15,3,Intel(R) Xeon(R) 6975P-C,6,study,S1T,S1T,default,2,action,True,,True,62.68,62.48,False,704.4,71.8,True,62.94,True,True,True,4.5,True,62.94,True,True,True,4.5
+s15-07,15,3,Intel(R) Xeon(R) 6975P-C,7,study,M1T,M1T,default,1,action,True,,True,62.89,62.69,False,704.4,71.71,True,126.59,True,True,True,4.890000000000001,True,126.59,True,True,True,4.890000000000001
+s15-08,15,3,Intel(R) Xeon(R) 6975P-C,8,study,B2C,B2C,default,1,no_action,True,,False,,61.24,False,763.4,132.4,True,,False,False,False,8.410000000000004,True,,False,False,False,8.410000000000004
+s15-09,15,3,Intel(R) Xeon(R) 6975P-C,9,study,B2C,B2C,default,1,action,True,,True,61.93,61.74,False,704.4,71.93,True,128.88,True,True,True,5.6200000000000045,True,128.88,True,True,True,5.6200000000000045
+s15-10,15,3,Intel(R) Xeon(R) 6975P-C,10,sentinel,RPK,RPK,sentinel,0,action,True,,True,63.24,63.04,False,765.5,132.38,True,63.44,True,True,True,5.07,True,63.44,True,True,True,5.07

@@ -1,0 +1,139 @@
+T4 pilot (T4-pilot-draft-1): 15 sessions, 15 completed; 174/174 valid; invalid rate 95% CI [0.0, 0.0216]
+action assigned 102, taken 102, D1 skips 0; up at decision (any arm) 0; manifested p2 174, p1 154
+CPU models (sessions): {'AMD EPYC 7763 64-Core Processor': 6, 'AMD EPYC 9V45 96-Core Processor': 1, 'AMD EPYC 9V74 80-Core Processor': 1, 'Intel(R) Xeon(R) 6975P-C': 7}
+times: {"episode_s": {"n": 174, "min": 703.1, "median": 719.1, "max": 832.2}, "reset_s": {"n": 174, "min": 64.95, "median": 73.62, "max": 136.65}, "t_features_s": {"n": 174, "min": 60.02, "median": 61.67, "max": 64.84}, "t_action_s": {"n": 102, "min": 60.25, "median": 61.93, "max": 65.19}, "max_probe_gap_s": 8.56, "session_s": {"n": 15, "min": 7478.3, "median": 8945.3, "max": 9059.5}, "job_s": {"n": 15, "min": 7741, "median": 9205, "max": 9317}, "runner_hours_total": 37.16}
+
+Per cell and arm, Phase 2 SLI: recovered by 135 / 240 / 480 s; recovery start (s) of recovered
+  B1        action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 73.91, "median": 74.69, "max": 74.93}        | p1 0/4 0/4 0/4
+  B1        no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  B1@l0     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 71.27, "median": 71.55, "max": 71.83}        | p1 0/2 0/2 0/2
+  B1@l0     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  B1@r2     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 72.86, "median": 76.77, "max": 80.67}        | p1 0/2 0/2 0/2
+  B1@r2     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  B1@r2l0   action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 75.93, "median": 80.97, "max": 86.02}        | p1 0/2 0/2 0/2
+  B1@r2l0   no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  B1@rec    action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 78.67, "median": 78.87, "max": 79.07}        | p1 2/2 2/2 2/2
+  B1@rec    no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 2/2 2/2 2/2
+  B2C       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 128.88, "median": 130.25, "max": 130.93}     | p1 4/4 4/4 4/4
+  B2C       no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  B2C@l0    action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 124.21, "median": 124.27, "max": 124.33}     | p1 2/2 2/2 2/2
+  B2C@l0    no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  B2C@r2    action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 124.09, "median": 127.12, "max": 130.16}     | p1 2/2 2/2 2/2
+  B2C@r2    no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  B2C@r2l0  action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 123.1, "median": 123.53, "max": 123.97}      | p1 2/2 2/2 2/2
+  B2C@r2l0  no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  C2        action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 122.39, "median": 125.25, "max": 126.36}     | p1 4/4 4/4 4/4
+  C2        no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  C2@l0     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 122.49, "median": 123.59, "max": 124.68}     | p1 2/2 2/2 2/2
+  C2@l0     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  C2@r2     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 122.8, "median": 125.07, "max": 127.34}      | p1 2/2 2/2 2/2
+  C2@r2     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  C2@r2l0   action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 122.74, "median": 123.82, "max": 124.91}     | p1 2/2 2/2 2/2
+  C2@r2l0   no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  C2T       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 122.67, "median": 123.6, "max": 125.03}      | p1 4/4 4/4 4/4
+  C2T       no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  M1        action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 121.9, "median": 126.5, "max": 128.64}       | p1 4/4 4/4 4/4
+  M1        no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  M1@l0     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 122.69, "median": 125.16, "max": 127.63}     | p1 2/2 2/2 2/2
+  M1@l0     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  M1@r2     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 121.84, "median": 123.3, "max": 124.75}      | p1 2/2 2/2 2/2
+  M1@r2     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  M1@r2l0   action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 123.34, "median": 125.59, "max": 127.84}     | p1 2/2 2/2 2/2
+  M1@r2l0   no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  M1T       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 125.19, "median": 126.0, "max": 126.59}      | p1 4/4 4/4 4/4
+  M1T       no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  RDK       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 96.37, "median": 97.22, "max": 98.7}         | p1 4/4 4/4 4/4
+  RDK       no_action p2 4/4 4/4 4/4   rs {"n": 4, "min": 96.81, "median": 97.11, "max": 98.65}        | p1 4/4 4/4 4/4
+  RPK       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 63.67, "median": 63.95, "max": 64.32}        | p1 4/4 4/4 4/4
+  RPK       no_action p2 4/4 4/4 4/4   rs {"n": 4, "min": 61.4, "median": 63.48, "max": 63.97}         | p1 4/4 4/4 4/4
+  S1        action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 60.66, "median": 62.15, "max": 63.89}        | p1 4/4 4/4 4/4
+  S1        no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+  S1@l0     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 61.94, "median": 62.03, "max": 62.13}        | p1 2/2 2/2 2/2
+  S1@l0     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  S1@r2     action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 64.42, "median": 64.66, "max": 64.91}        | p1 2/2 2/2 2/2
+  S1@r2     no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  S1@r2l0   action    p2 2/2 2/2 2/2   rs {"n": 2, "min": 61.88, "median": 61.97, "max": 62.06}        | p1 2/2 2/2 2/2
+  S1@r2l0   no_action p2 0/2 0/2 0/2   rs {"n": 0}                                                     | p1 0/2 0/2 0/2
+  S1T       action    p2 4/4 4/4 4/4   rs {"n": 4, "min": 61.09, "median": 62.94, "max": 63.22}        | p1 4/4 4/4 4/4
+  S1T       no_action p2 0/4 0/4 0/4   rs {"n": 0}                                                     | p1 0/4 0/4 0/4
+
+Default-point contrasts (action - no action), Phase 2 SLI, Newcombe 95% CI
+  C2   135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  M1   135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  B1   135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  B2C  135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  S1   135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  C2T  135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  M1T  135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  S1T  135s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  240s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]  480s 4/4 vs 0/4 d=+1.00 [0.307, 1.0]
+  RPK  135s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]  240s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]  480s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]
+  RDK  135s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]  240s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]  480s 4/4 vs 4/4 d=+0.00 [-0.49, 0.49]
+
+spread_log_recovery_start_p2: pooled SD 0.0212 (df 52, 95% CI [0.0178, 0.0263]), 28 cells; partly censored: []
+
+spread_log_recovery_start_p1: pooled SD 0.0149 (df 47, 95% CI [0.0124, 0.0186]), 25 cells; partly censored: []
+
+spread_log_time_after_action_p2: pooled SD 0.2588 (df 46, 95% CI [0.215, 0.325]), 26 cells; partly censored: []
+
+sentinels: {
+ "S1_rs_s": {
+  "n": 15,
+  "min": 61.1,
+  "median": 63.35,
+  "max": 65.09
+ },
+ "RPK_rs_s": {
+  "n": 15,
+  "min": 61.92,
+  "median": 63.44,
+  "max": 64.62
+ },
+ "S1_after_action_s": {
+  "n": 15,
+  "min": 0.16,
+  "median": 0.31,
+  "max": 0.86
+ },
+ "RPK_after_action_s": {
+  "n": 15,
+  "min": 0.18,
+  "median": 0.31,
+  "max": 4.33
+ },
+ "two_way_log": {
+  "sessions": 15,
+  "ms_session": 0.000341,
+  "ms_type": 1.5e-05,
+  "ms_residual": 0.000299,
+  "df_session": 14,
+  "df_residual": 14,
+  "F_session": 1.142,
+  "p_session": 0.4039,
+  "sd_session_mom": 0.0046,
+  "sd_residual": 0.0173
+ },
+ "by_cpu_log_rs_mean": {
+  "AMD EPYC 7763 64-Core Processor": {
+   "n": 6,
+   "S1": 4.1575,
+   "RPK": 4.1476
+  },
+  "AMD EPYC 9V45 96-Core Processor": {
+   "n": 1,
+   "S1": 4.1372,
+   "RPK": 4.1308
+  },
+  "AMD EPYC 9V74 80-Core Processor": {
+   "n": 1,
+   "S1": 4.1758,
+   "RPK": 4.162
+  },
+  "Intel(R) Xeon(R) 6975P-C": {
+   "n": 7,
+   "S1": 4.1301,
+   "RPK": 4.1444
+  }
+ }
+}
+
+study blocks: {"episodes": 80, "cells": 28, "sessions": 15, "df_session": 14, "df_residual": 38, "F_session": 0.601, "p_session": 0.8468, "residual_sd_with_session": 0.0225, "residual_sd_without_session": 0.0212}
