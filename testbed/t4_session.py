@@ -50,7 +50,7 @@ def main() -> int:
     episodes = [e for e in sess["episodes"] if e["index"] >= a.start_at]
     tm = cfg["timing"]
 
-    out = Path(os.environ.get("OUT", "out")) / f"t4s{a.session:02d}"
+    out = Path(os.environ.get("OUT", "out")) / f"{cfg.get('out_prefix', 't4s')}{a.session:02d}"
     out.mkdir(parents=True, exist_ok=True)
     rec = {"protocol_version": cfg["protocol_version"], "protocol_sha256": sha,
            "git_sha": os.environ.get("GITHUB_SHA"), "session": a.session, "wave": sess["wave"],

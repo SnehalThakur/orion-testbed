@@ -1,0 +1,999 @@
+{
+ "protocol_version": "T4b-pilot-draft-1",
+ "protocol_sha256": "f00ae106d886953441512e7b34fc07695093060bc5bc44ba14275f5a2aef4da5",
+ "seed": 20261213,
+ "sessions": [
+  {
+   "session": 1,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s01-01",
+     "session": 1,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {},
+     "cell": "PFL",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-02",
+     "session": 1,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFB@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-03",
+     "session": 1,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "NPF@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-04",
+     "session": 1,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "NPF@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-05",
+     "session": 1,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "NPF@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-06",
+     "session": 1,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {},
+     "cell": "PFL",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-07",
+     "session": 1,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFB@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-08",
+     "session": 1,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFL@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-09",
+     "session": 1,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFL@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-10",
+     "session": 1,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "NPF@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s01-11",
+     "session": 1,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s01-12",
+     "session": 1,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 2,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s02-01",
+     "session": 2,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFB@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-02",
+     "session": 2,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFL@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-03",
+     "session": 2,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFB@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-04",
+     "session": 2,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "NPF@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-05",
+     "session": 2,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {},
+     "cell": "PFL",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-06",
+     "session": 2,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFL@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-07",
+     "session": 2,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "NPF@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-08",
+     "session": 2,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "NPF@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-09",
+     "session": 2,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "NPF@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-10",
+     "session": 2,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {},
+     "cell": "PFL",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s02-11",
+     "session": 2,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s02-12",
+     "session": 2,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 3,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s03-01",
+     "session": 3,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {},
+     "cell": "PFB",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-02",
+     "session": 3,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFT@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-03",
+     "session": 3,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFB@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-04",
+     "session": 3,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-05",
+     "session": 3,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFB@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-06",
+     "session": 3,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {},
+     "cell": "PFB",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-07",
+     "session": 3,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFL@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-08",
+     "session": 3,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-09",
+     "session": 3,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFT@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-10",
+     "session": 3,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFL@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s03-11",
+     "session": 3,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s03-12",
+     "session": 3,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 4,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s04-01",
+     "session": 4,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFL@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-02",
+     "session": 4,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFB@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-03",
+     "session": 4,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFB@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-04",
+     "session": 4,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {},
+     "cell": "PFB",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-05",
+     "session": 4,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFB",
+     "design": {},
+     "cell": "PFB",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-06",
+     "session": 4,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFT@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-07",
+     "session": 4,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFT@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-08",
+     "session": 4,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-09",
+     "session": 4,
+     "index": 9
+    },
+    {
+     "role": "study",
+     "run": "PFL",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "PFL@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-10",
+     "session": 4,
+     "index": 10
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s04-11",
+     "session": 4,
+     "index": 11
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s04-12",
+     "session": 4,
+     "index": 12
+    }
+   ]
+  },
+  {
+   "session": 5,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s05-01",
+     "session": 5,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-02",
+     "session": 5,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFT@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-03",
+     "session": 5,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {},
+     "cell": "NPF",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-04",
+     "session": 5,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFT@r2",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-05",
+     "session": 5,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-06",
+     "session": 5,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "DBF@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-07",
+     "session": 5,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "DBF@l0",
+     "point": "other",
+     "rep": 1,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-08",
+     "session": 5,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {},
+     "cell": "NPF",
+     "point": "default",
+     "rep": 1,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s05-09",
+     "session": 5,
+     "index": 9
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s05-10",
+     "session": 5,
+     "index": 10
+    }
+   ]
+  },
+  {
+   "session": 6,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s06-01",
+     "session": 6,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-02",
+     "session": 6,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFT@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-03",
+     "session": 6,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "DBF@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-04",
+     "session": 6,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {},
+     "cell": "NPF",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-05",
+     "session": 6,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-06",
+     "session": 6,
+     "index": 6
+    },
+    {
+     "role": "study",
+     "run": "NPF",
+     "design": {},
+     "cell": "NPF",
+     "point": "default",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-07",
+     "session": 6,
+     "index": 7
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {
+      "replicas": 2
+     },
+     "cell": "PFT@r2",
+     "point": "other",
+     "rep": 2,
+     "arm": "no_action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-08",
+     "session": 6,
+     "index": 8
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {
+      "load_users": 0
+     },
+     "cell": "DBF@l0",
+     "point": "other",
+     "rep": 2,
+     "arm": "action",
+     "fault_duration_s": 300,
+     "episode_id": "s06-09",
+     "session": 6,
+     "index": 9
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s06-10",
+     "session": 6,
+     "index": 10
+    }
+   ]
+  }
+ ]
+}

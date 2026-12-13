@@ -84,6 +84,10 @@ def make_schedule(cfg: dict, protocol_sha256: str) -> dict:
         last = {"role": "sentinel", "run": sen[1]["run"], "design": {}, "cell": sen[1]["run"], "point": "sentinel",
                 "rep": 0, "arm": sen[1]["arm"], "position": "end"}
         eps = [first, *study, last]
+        if d.get("fault_duration_s"):          # T4b: fixed fault duration for transient classes
+            for e in eps:
+                if "__DURATION__" in (cfg["runs"][e["run"]].get("chaos_manifest") or ""):
+                    e["fault_duration_s"] = int(d["fault_duration_s"])
         for j, e in enumerate(eps, start=1):
             e["episode_id"] = f"s{si + 1:02d}-{j:02d}"
             e["session"] = si + 1
