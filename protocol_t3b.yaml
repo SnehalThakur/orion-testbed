@@ -1,0 +1,141 @@
+# ORION Phase 2, T3b: smoke tests of transient faults (Paper 2 plan, sections 3 and 7). DRAFT, 13 Dec 2026.
+# Smoke runs only: they decide which transient classes enter the T4b pilot and measure, per class, the lag
+# between the end of the fault and recovery, with and without the runbook action. They are not evidence for
+# any research question and never enter the main study.
+#
+# Each class is a Chaos Mesh fault with a set duration (__DURATION__ is replaced per run). Every class is run
+# at two durations (120 s and 360 s), without and with its action at 60 s. Questions per class (S1 to S5):
+#   S1 the fault manifests on the Phase 2 SLI within the 60 s entry window (T3 rule);
+#   S2 with no action, the SLI recovers after the fault ends (recovery start minus duration = natural lag);
+#   S3 with the action, recovery comes before the fault ends (the action can help);
+#   S4 the verified reset passes after every run;
+#   S5 the raw snapshot is complete (no failed call) and finishes before the decision time.
+#   S6 (part g4 only) partial failure, one of two replicas, manifests at all on either SLI.
+# Also recorded, for the later scrubbing rules: what traces of the fault appear in the snapshot.
+#
+# SLI, debounce, manifest rule, outcome definition and reset: unchanged from protocol_t4.yaml.
+# Classes (to be confirmed by the runs): PFL is Paper 1's pod-failure class with a variable duration; the
+# others are new. Actions are the runbook restarts of the affected workload(s).
+protocol_version: "T3b-draft-1"
+namespace: boa
+probe_pod: sli-probe
+out_dir: runs_t3b
+
+live_preflight:
+  kube_context: "kind-orion-p0"
+  expected_nodes: ["orion-p0-control-plane"]
+
+testbed:
+  app: "Bank of Anthos, commit db35fea9fd090150e2398106aadb475576f80d94, namespace boa"
+  deviations_from_upstream: "as protocol_p1.yaml (ENABLE_METRICS/TRACING false; userservice CPU limit 1000m)"
+  runner: "GitHub-hosted ubuntu-24.04, standard 4 vCPU / 16 GB (public repo); hardware recorded per job"
+
+sli:
+  primary: p2                             # all targets; p1 = the first p1_targets targets
+  probe_interval_s: 2
+  request_timeout_s: 2
+  round_timeout_s: 8
+  expected_codes: [200]
+  cookie_name: token
+  token:
+    login_url: "http://userservice:8080/login?username=testuser&password=bankofanthos"
+    file: /tmp/orion_token
+  p1_targets: 8
+  targets:
+    - http://balancereader:8080/ready
+    - http://ledgerwriter:8080/ready
+    - http://transactionhistory:8080/ready
+    - http://userservice:8080/ready
+    - http://contacts:8080/ready
+    - http://frontend:80/ready
+    - {url: "http://balancereader:8080/balances/1011226111", auth: true}
+    - {url: "http://transactionhistory:8080/transactions/1011226111", auth: true}
+    - {url: "http://frontend:80/home", cookie: true, body_must_not_contain: "$---"}
+
+timing:
+  baseline_s: 30
+  debounce_k: 3
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  t_action_s: 60
+  t_max_s: 600
+  window_w_s: 120
+  max_gap_s: 12
+  horizons_s: [135, 240, 480]
+  up_at_decision_rounds: 3
+  observe_at_s: [10, 30, 90, 120, 180, 300, 450, 590]
+  snapshot_at_s: 40                       # raw snapshot starts here, in the background
+  snapshot_wait_s: 20                     # the decision waits for it at most this long
+  episode_estimate_s: 900
+  session_budget_s: 18000
+
+reset:
+  golden_dir: golden_t3b
+  log_dir: runs_reset
+  loadgenerator: loadgenerator
+  restart_after_restore: [balancereader, transactionhistory]
+  check_account: "1011226111"
+  local_routing: "883745000"
+  extra_objects:
+    - [deployment, frontend-canary]
+
+smoke:
+  durations_s: [120, 360]
+  arms: [no_action, action]
+  parts:                                  # one GitHub job per part, run in parallel
+    g1: [PFL, PFB]
+    g2: [PFT, DBF]
+    g3: [NPF, NPB]
+    g4: [PFB1, PFL1]                      # partial failure: one of two replicas (Paper 2 plan, section 14)
+  part_design:                            # design point applied before injection, per part
+    g4: {replicas: 2}
+
+runs:
+  PFL:
+    class: pod_failure_ledgerwriter
+    target: ledgerwriter
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfl, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: ledgerwriter}}\n"
+    action: [rollout, restart, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfl, -n, boa, --ignore-not-found]
+  PFB:
+    class: pod_failure_balancereader
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfb, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: balancereader}}\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfb, -n, boa, --ignore-not-found]
+  PFT:
+    class: pod_failure_transactionhistory
+    target: transactionhistory
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pft, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: transactionhistory}}\n"
+    action: [rollout, restart, deployment/transactionhistory, -n, boa]
+    cleanup: [delete, podchaos, t3b-pft, -n, boa, --ignore-not-found]
+  DBF:
+    class: pod_failure_ledger_db
+    target: ledger-db
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-dbf, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: ledger-db}}\n"
+    action: [rollout, restart, deployment/balancereader, deployment/transactionhistory, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, t3b-dbf, -n, boa, --ignore-not-found]
+  NPF:
+    class: partition_frontend_to_balancereader
+    target: frontend
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: NetworkChaos\nmetadata: {name: t3b-npf, namespace: boa}\nspec:\n  action: partition\n  mode: all\n  selector: {namespaces: [boa], labelSelectors: {app: frontend}}\n  direction: to\n  target: {mode: all, selector: {namespaces: [boa], labelSelectors: {app: balancereader}}}\n  duration: \"__DURATION__\"\n"
+    action: [rollout, restart, deployment/frontend, -n, boa]
+    cleanup: [delete, networkchaos, t3b-npf, -n, boa, --ignore-not-found]
+  NPB:
+    class: partition_balancereader_to_ledger_db
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: NetworkChaos\nmetadata: {name: t3b-npb, namespace: boa}\nspec:\n  action: partition\n  mode: all\n  selector: {namespaces: [boa], labelSelectors: {app: balancereader}}\n  direction: to\n  target: {mode: all, selector: {namespaces: [boa], labelSelectors: {app: ledger-db}}}\n  duration: \"__DURATION__\"\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, networkchaos, t3b-npb, -n, boa, --ignore-not-found]
+  PFB1:
+    class: pod_failure_balancereader_one_of_two
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfb1, namespace: boa}\nspec:\n  action: pod-failure\n  mode: one\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: balancereader}}\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfb1, -n, boa, --ignore-not-found]
+  PFL1:
+    class: pod_failure_ledgerwriter_one_of_two
+    target: ledgerwriter
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfl1, namespace: boa}\nspec:\n  action: pod-failure\n  mode: one\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: ledgerwriter}}\n"
+    action: [rollout, restart, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfl1, -n, boa, --ignore-not-found]

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import yaml
 
-from . import p2_probe, p2_reset
+from . import p2_probe, p2_reset, p2_snapshot
 from .outcome import OutcomeSpec, debounce, recovery_start
 from .p2_smoke import (design_commands, failing_targets, manifest_summary, strategy_patch, target_revision,
                        undo_to_revision)
@@ -311,6 +311,11 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
         time.sleep(sl["probe_interval_s"])
     # 3. inject
     chaos = spec.get("chaos_manifest")
+    if chaos and "__DURATION__" in chaos:       # T3b: transient fault, duration set per episode
+        if not ep.get("fault_duration_s"):
+            return invalid("no_fault_duration")
+        chaos = chaos.replace("__DURATION__", f"{int(ep['fault_duration_s'])}s")
+        rec["chaos_manifest_applied"] = chaos
     inject = ["apply", "-f", "-", "-n", ns] if chaos else spec["inject"]
     pre_rev = None if dry or chaos or inject[:2] == ["patch", "service"] else target_revision(cfg, spec["target"])
     event("pre_inject_revision", revision=pre_rev)
@@ -324,15 +329,26 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
     # 4. observe to t_max; decision at t_action (D1, D2)
     obs_at = list(tm["observe_at_s"])
     decided = False
+    snap_at, snap_bg = tm.get("snapshot_at_s"), None    # T3b: raw snapshot before the decision
     while True:
         t = time.time() - t0
         if t >= tm["t_max_s"]:
             break
+        if snap_at is not None and snap_bg is None and (t >= snap_at or dry):
+            snap_bg = p2_snapshot.Background(cfg, dry)
+            event("snapshot_start", t=round(t, 2))
         if obs_at and t >= obs_at[0] and not dry:
             obs_at.pop(0)
             rec["observations"].append({"t": round(t, 1), **workload_snapshot(cfg, spec["target"])})
         if not decided and (t >= tm["t_action_s"] or dry):
             decided = True
+            if snap_bg is not None:
+                snap = snap_bg.wait(tm.get("snapshot_wait_s", 20))
+                rec["snapshot"] = snap
+                event("snapshot_done" if snap is not None else "snapshot_late", t=round(time.time() - t0, 2),
+                      started_t=round(snap["t_wall_start"] - t0, 2) if snap and "t_wall_start" in snap else None,
+                      ended_t=round(snap["t_wall_end"] - t0, 2) if snap and "t_wall_end" in snap else None)
+                t = time.time() - t0
             feats = decision_features(cfg, spec, rec["samples"], t, t0, dry)
             rec["features"] = feats
             up = feats[f"up_at_decision_{sl.get('primary', 'p2')}"]
