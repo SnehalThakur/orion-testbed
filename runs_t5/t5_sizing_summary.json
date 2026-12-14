@@ -1,0 +1,522 @@
+{
+ "base|10": {
+  "GvA60_dr": [
+   0.99,
+   0.99,
+   0.985,
+   0.965
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.99,
+   0.97
+  ],
+  "GvA60_hj": [
+   0.5,
+   0.23,
+   0.48,
+   0.1
+  ],
+  "GvW_dr": [
+   0.99,
+   0.99,
+   0.99,
+   0.97
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.995,
+   0.99
+  ],
+  "GvW_hj": [
+   0.5,
+   0.215,
+   0.265,
+   0.04
+  ],
+  "calib_inside": 0.949,
+  "calib_mae": 0.115,
+  "episodes": 400,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.335,
+  "rq1_dr_all_labels": 0.535,
+  "rq1_dr_cov": 0.973,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.982,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "base|15": {
+  "GvA60_dr": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   1.0,
+   0.975
+  ],
+  "GvA60_hj": [
+   0.61,
+   0.285,
+   0.66,
+   0.185
+  ],
+  "GvW_dr": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   1.0,
+   0.995
+  ],
+  "GvW_hj": [
+   0.61,
+   0.32,
+   0.42,
+   0.075
+  ],
+  "calib_inside": 0.944,
+  "calib_mae": 0.098,
+  "episodes": 600,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.925,
+  "rq1_dr_all_labels": 0.63,
+  "rq1_dr_cov": 0.974,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.98,
+  "runner_hours": 145.2,
+  "sessions": 38,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "base|5": {
+  "GvA60_dr": [
+   0.98,
+   1.0,
+   0.99,
+   0.97
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.96,
+   0.945
+  ],
+  "GvA60_hj": [
+   0.625,
+   0.225,
+   0.71,
+   0.13
+  ],
+  "GvW_dr": [
+   0.98,
+   1.0,
+   0.955,
+   0.935
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.97,
+   0.975
+  ],
+  "GvW_hj": [
+   0.625,
+   0.195,
+   0.155,
+   0.03
+  ],
+  "calib_inside": 0.956,
+  "calib_mae": 0.135,
+  "episodes": 200,
+  "h1a_dr": 0.99,
+  "h1a_newcombe": 0.0,
+  "rq1_dr_all_labels": 0.18,
+  "rq1_dr_cov": 0.95,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.98,
+  "runner_hours": 48.6,
+  "sessions": 13,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "base|8": {
+  "GvA60_dr": [
+   0.975,
+   0.975,
+   0.99,
+   0.94
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.98,
+   0.94
+  ],
+  "GvA60_hj": [
+   0.495,
+   0.195,
+   0.515,
+   0.1
+  ],
+  "GvW_dr": [
+   0.975,
+   0.985,
+   0.985,
+   0.945
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.995,
+   0.985
+  ],
+  "GvW_hj": [
+   0.495,
+   0.21,
+   0.225,
+   0.015
+  ],
+  "calib_inside": 0.95,
+  "calib_mae": 0.123,
+  "episodes": 320,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.025,
+  "rq1_dr_all_labels": 0.455,
+  "rq1_dr_cov": 0.958,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.982,
+  "runner_hours": 77.3,
+  "sessions": 20,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "lag_bimodal|10": {
+  "GvA60_dr": [
+   0.995,
+   0.99,
+   0.985,
+   0.97
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.995,
+   0.98
+  ],
+  "GvA60_hj": [
+   0.565,
+   0.25,
+   0.505,
+   0.105
+  ],
+  "GvW_dr": [
+   0.995,
+   1.0,
+   0.995,
+   0.99
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.995,
+   0.975
+  ],
+  "GvW_hj": [
+   0.565,
+   0.27,
+   0.285,
+   0.09
+  ],
+  "calib_inside": 0.971,
+  "calib_mae": 0.116,
+  "episodes": 400,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.365,
+  "rq1_dr_all_labels": 0.4,
+  "rq1_dr_cov": 0.968,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.985,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.1
+  ]
+ },
+ "lag_plus10|10": {
+  "GvA60_dr": [
+   0.99,
+   1.0,
+   0.985,
+   0.975
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   1.0,
+   0.975
+  ],
+  "GvA60_hj": [
+   0.51,
+   0.25,
+   0.52,
+   0.11
+  ],
+  "GvW_dr": [
+   0.99,
+   0.985,
+   0.985,
+   0.96
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.995,
+   0.975
+  ],
+  "GvW_hj": [
+   0.51,
+   0.2,
+   0.275,
+   0.045
+  ],
+  "calib_inside": 0.936,
+  "calib_mae": 0.113,
+  "episodes": 400,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.29,
+  "rq1_dr_all_labels": 0.595,
+  "rq1_dr_cov": 0.967,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.979,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.1
+  ]
+ },
+ "late_slow|10": {
+  "GvA60_dr": [
+   0.985,
+   0.995,
+   1.0,
+   0.98
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.995,
+   0.965
+  ],
+  "GvA60_hj": [
+   0.52,
+   0.23,
+   0.615,
+   0.1
+  ],
+  "GvW_dr": [
+   0.985,
+   1.0,
+   1.0,
+   0.985
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.99,
+   0.98
+  ],
+  "GvW_hj": [
+   0.52,
+   0.225,
+   0.34,
+   0.045
+  ],
+  "calib_inside": 0.953,
+  "calib_mae": 0.12,
+  "episodes": 400,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.34,
+  "rq1_dr_all_labels": 0.565,
+  "rq1_dr_cov": 0.967,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.986,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.1
+  ]
+ },
+ "noisy|10": {
+  "GvA60_dr": [
+   0.955,
+   0.985,
+   0.95,
+   0.89
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.99,
+   0.98
+  ],
+  "GvA60_hj": [
+   0.53,
+   0.24,
+   0.515,
+   0.115
+  ],
+  "GvW_dr": [
+   0.955,
+   0.985,
+   0.935,
+   0.88
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   1.0,
+   0.975
+  ],
+  "GvW_hj": [
+   0.53,
+   0.235,
+   0.285,
+   0.04
+  ],
+  "calib_inside": 0.969,
+  "calib_mae": 0.12,
+  "episodes": 400,
+  "h1a_dr": 0.775,
+  "h1a_newcombe": 0.02,
+  "rq1_dr_all_labels": 0.22,
+  "rq1_dr_cov": 0.917,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.982,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "noisy|15": {
+  "GvA60_dr": [
+   1.0,
+   1.0,
+   0.995,
+   0.995
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   1.0,
+   0.98
+  ],
+  "GvA60_hj": [
+   0.62,
+   0.315,
+   0.715,
+   0.225
+  ],
+  "GvW_dr": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.995,
+   0.98
+  ],
+  "GvW_hj": [
+   0.62,
+   0.35,
+   0.52,
+   0.14
+  ],
+  "calib_inside": 0.973,
+  "calib_mae": 0.104,
+  "episodes": 600,
+  "h1a_dr": 0.89,
+  "h1a_newcombe": 0.28,
+  "rq1_dr_all_labels": 0.29,
+  "rq1_dr_cov": 0.943,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.97,
+  "runner_hours": 145.2,
+  "sessions": 38,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.101
+  ]
+ },
+ "t3b_lag|10": {
+  "GvA60_dr": [
+   1.0,
+   0.995,
+   0.99,
+   0.985
+  ],
+  "GvA60_dr_cov": [
+   1.0,
+   0.99,
+   0.97
+  ],
+  "GvA60_hj": [
+   0.475,
+   0.24,
+   0.505,
+   0.1
+  ],
+  "GvW_dr": [
+   1.0,
+   0.99,
+   0.985,
+   0.975
+  ],
+  "GvW_dr_cov": [
+   1.0,
+   0.99,
+   0.98
+  ],
+  "GvW_hj": [
+   0.475,
+   0.18,
+   0.28,
+   0.06
+  ],
+  "calib_inside": 0.967,
+  "calib_mae": 0.117,
+  "episodes": 400,
+  "h1a_dr": 1.0,
+  "h1a_newcombe": 0.365,
+  "rq1_dr_all_labels": 0.365,
+  "rq1_dr_cov": 0.964,
+  "rq1_newcombe_all_labels": 0.0,
+  "rq1_newcombe_cov": 0.982,
+  "runner_hours": 96.7,
+  "sessions": 25,
+  "true_dA_GvW": [
+   -0.2,
+   -0.214,
+   -0.1
+  ]
+ }
+}

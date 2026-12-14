@@ -1,0 +1,84 @@
+T5 sizing: share of 200 simulated main studies meeting each target (design B, 8 arms, equal shares).
+RQ3: non-inferior attainment (95% CI lower > -0.05) AND fewer actions (95% CI upper < 0), per H and at all H.
+RQ1: all 14 non-boundary labels right (irrelevant: CI in [-0.1, 0.1]; helps: CI lower > 0.1); H1a: tau(135) > tau(480) for all 4 restart-curable types.
+RQ2: share of held-out (type, arm, H) cells whose Wilson 95% CI contains the model's prediction.
+
+[base, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.99, 0.99, 0.985, 0.965]   Hajek: [0.5, 0.23, 0.48, 0.1]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.99, 0.99, 0.99, 0.97]   Hajek: [0.5, 0.215, 0.265, 0.04]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.99, 0.97], vs waiting rule [1.0, 0.995, 0.99]
+  RQ1 all labels right: DR 0.535, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.335; tau CI coverage DR 0.973, Newcombe 0.982
+  RQ2 cells with prediction inside the CI 0.949; mean |pred - obs| 0.115
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]
+
+[base, m = 15 per type and arm] 600 study episodes, 38 sessions, about 145.2 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [1.0, 1.0, 1.0, 1.0]   Hajek: [0.61, 0.285, 0.66, 0.185]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [1.0, 1.0, 1.0, 1.0]   Hajek: [0.61, 0.32, 0.42, 0.075]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 1.0, 0.975], vs waiting rule [1.0, 1.0, 0.995]
+  RQ1 all labels right: DR 0.63, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.925; tau CI coverage DR 0.974, Newcombe 0.98
+  RQ2 cells with prediction inside the CI 0.944; mean |pred - obs| 0.098
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]
+
+[base, m = 5 per type and arm] 200 study episodes, 13 sessions, about 48.6 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.98, 1.0, 0.99, 0.97]   Hajek: [0.625, 0.225, 0.71, 0.13]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.98, 1.0, 0.955, 0.935]   Hajek: [0.625, 0.195, 0.155, 0.03]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.96, 0.945], vs waiting rule [1.0, 0.97, 0.975]
+  RQ1 all labels right: DR 0.18, Newcombe 0.0; H1a: DR 0.99, Newcombe 0.0; tau CI coverage DR 0.95, Newcombe 0.98
+  RQ2 cells with prediction inside the CI 0.956; mean |pred - obs| 0.135
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]
+
+[base, m = 8 per type and arm] 320 study episodes, 20 sessions, about 77.3 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.975, 0.975, 0.99, 0.94]   Hajek: [0.495, 0.195, 0.515, 0.1]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.975, 0.985, 0.985, 0.945]   Hajek: [0.495, 0.21, 0.225, 0.015]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.98, 0.94], vs waiting rule [1.0, 0.995, 0.985]
+  RQ1 all labels right: DR 0.455, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.025; tau CI coverage DR 0.958, Newcombe 0.982
+  RQ2 cells with prediction inside the CI 0.95; mean |pred - obs| 0.123
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]
+
+[lag_bimodal, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.995, 0.99, 0.985, 0.97]   Hajek: [0.565, 0.25, 0.505, 0.105]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.995, 1.0, 0.995, 0.99]   Hajek: [0.565, 0.27, 0.285, 0.09]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.995, 0.98], vs waiting rule [1.0, 0.995, 0.975]
+  RQ1 all labels right: DR 0.4, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.365; tau CI coverage DR 0.968, Newcombe 0.985
+  RQ2 cells with prediction inside the CI 0.971; mean |pred - obs| 0.116
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.1]
+
+[lag_plus10, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.99, 1.0, 0.985, 0.975]   Hajek: [0.51, 0.25, 0.52, 0.11]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.99, 0.985, 0.985, 0.96]   Hajek: [0.51, 0.2, 0.275, 0.045]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 1.0, 0.975], vs waiting rule [1.0, 0.995, 0.975]
+  RQ1 all labels right: DR 0.595, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.29; tau CI coverage DR 0.967, Newcombe 0.979
+  RQ2 cells with prediction inside the CI 0.936; mean |pred - obs| 0.113
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.1]
+
+[late_slow, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.985, 0.995, 1.0, 0.98]   Hajek: [0.52, 0.23, 0.615, 0.1]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.985, 1.0, 1.0, 0.985]   Hajek: [0.52, 0.225, 0.34, 0.045]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.995, 0.965], vs waiting rule [1.0, 0.99, 0.98]
+  RQ1 all labels right: DR 0.565, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.34; tau CI coverage DR 0.967, Newcombe 0.986
+  RQ2 cells with prediction inside the CI 0.953; mean |pred - obs| 0.12
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.1]
+
+[noisy, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [0.955, 0.985, 0.95, 0.89]   Hajek: [0.53, 0.24, 0.515, 0.115]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [0.955, 0.985, 0.935, 0.88]   Hajek: [0.53, 0.235, 0.285, 0.04]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.99, 0.98], vs waiting rule [1.0, 1.0, 0.975]
+  RQ1 all labels right: DR 0.22, Newcombe 0.0; H1a: DR 0.775, Newcombe 0.02; tau CI coverage DR 0.917, Newcombe 0.982
+  RQ2 cells with prediction inside the CI 0.969; mean |pred - obs| 0.12
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]
+
+[t3b_lag, m = 10 per type and arm] 400 study episodes, 25 sessions, about 96.7 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [1.0, 0.995, 0.99, 0.985]   Hajek: [0.475, 0.24, 0.505, 0.1]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [1.0, 0.99, 0.985, 0.975]   Hajek: [0.475, 0.18, 0.28, 0.06]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 0.99, 0.97], vs waiting rule [1.0, 0.99, 0.98]
+  RQ1 all labels right: DR 0.365, Newcombe 0.0; H1a: DR 1.0, Newcombe 0.365; tau CI coverage DR 0.964, Newcombe 0.982
+  RQ2 cells with prediction inside the CI 0.967; mean |pred - obs| 0.117
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.1]
+
+[noisy, m = 15 per type and arm] 600 study episodes, 38 sessions, about 145.2 runner-hours
+  RQ3 gate vs always-act (DR)  H135/240/480/all: [1.0, 1.0, 0.995, 0.995]   Hajek: [0.62, 0.315, 0.715, 0.225]
+  RQ3 gate vs waiting rule (DR) H135/240/480/all: [1.0, 1.0, 1.0, 1.0]   Hajek: [0.62, 0.35, 0.52, 0.14]
+  DR CI coverage (0.01 tolerance) vs always-act [1.0, 1.0, 0.98], vs waiting rule [1.0, 0.995, 0.98]
+  RQ1 all labels right: DR 0.29, Newcombe 0.0; H1a: DR 0.89, Newcombe 0.28; tau CI coverage DR 0.943, Newcombe 0.97
+  RQ2 cells with prediction inside the CI 0.973; mean |pred - obs| 0.104
+  true action difference, gate minus waiting rule: [-0.2, -0.214, -0.101]

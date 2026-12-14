@@ -20,6 +20,7 @@ write access.
 | `.github/workflows/t4_pilot.yml` (T4 pilot) | Run in 15 sessions, 10 to 12 Dec 2026: 174 of 174 episodes valid. Records in `runs_t4/`, analysis in `runs_t4/analysis/` (design values for later planning, not findings) |
 | `.github/workflows/t3b_smoke.yml` (T3b smoke) | Run 49085158182 (g1, g3, g4) and 49113065000 (g2 rerun), 13 Dec 2026: 32 of 32 runs valid. PFL, PFB, PFT, NPF and DBF kept; NPB and partial failure never showed on the SLI and were dropped. Records in `runs_t3b/` |
 | `.github/workflows/t4b_pilot.yml` (T4b pilot) | Run 49142453751, 13 to 14 Dec 2026: 68 of 68 episodes valid in 6 sessions. Records in `runs_t4b/`, analysis in `runs_t4b/analysis/` (`testbed/t4b_analyze.py`; design values for later planning, not findings) |
+| `testbed/t5_sizing.py`, `testbed/t5_plan.py` (T5) | Planning simulator and sample-size study for the Paper 2 main campaign, 14 Dec 2026, from the T4b design values. Outputs in `runs_t5/`; `testbed/t4b_symptoms.py` reads the decision-time symptom from the T4b snapshots. Planning values, not findings |
 | `golden_store/run-47894359784/` | Golden state captured by Session A run 47894359784 (demo bank data of Bank of Anthos). Dump sha256 values are in its `golden.json` |
 | `testbed/` | Same versions and the same two deviations as the laptop testbed (see `testbed/versions.env`) |
 | `orion_pilot/` (runner, outcome, baseline), `protocol_p1.yaml` | Copied unchanged from the laptop repo `orion-pilot`, commit 0b5ad4e. sha256 in `HASHES.txt` |
