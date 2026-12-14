@@ -1,0 +1,149 @@
+# ORION Phase 2, main study of Paper 2 (plan sections 14 and 18 to 20). DRAFT, 15 Dec 2026. NOT FROZEN.
+# Frozen at the git commit that precedes its first episode, after OSF registration; its SHA-256 is in every
+# episode file. Approved design (Sonu, 14 Dec 2026): the arm is the action time, 60 to 420 s in steps of 60 s,
+# or never; 15 episodes per fault type and action time; fault duration drawn per episode, uniform on whole
+# seconds 90 to 510, fixed in the schedule before any episode runs and never shown to any policy.
+#
+# An episode assigned action time T acts at T only if the SLI is not up then (D1: the last 3 probe rounds
+# all ok), so the arm "act at T" is exactly "wait until T, then act if still failing". The raw snapshot
+# (from 40 s) and the decision-time features (60 s) are recorded in every arm, before any action, so every
+# policy (gate, waiting rule, LLM agents) decides on the same evidence. Every pod in the namespace is
+# recorded at the end of observation, to measure the cost of an action (pods replaced, restarts).
+# Classes, actions, SLI, timing, outcome definition, D1 and reset: unchanged from protocol_t4b.yaml.
+# T4 and T4b pilot episodes never enter the main study.
+protocol_version: "P2-main-draft-1"
+namespace: boa
+probe_pod: sli-probe
+out_dir: runs_p2
+out_prefix: p2s
+
+live_preflight:
+  kube_context: "kind-orion-p0"
+  expected_nodes: ["orion-p0-control-plane"]
+
+testbed:
+  app: "Bank of Anthos, commit db35fea9fd090150e2398106aadb475576f80d94, namespace boa"
+  deviations_from_upstream: "as protocol_p1.yaml (ENABLE_METRICS/TRACING false; userservice CPU limit 1000m)"
+  runner: "GitHub-hosted ubuntu-24.04, standard 4 vCPU / 16 GB (public repo); hardware recorded per job"
+
+sli:
+  primary: p2                             # all targets; p1 = the first p1_targets targets
+  probe_interval_s: 2
+  request_timeout_s: 2
+  round_timeout_s: 8
+  expected_codes: [200]
+  cookie_name: token
+  token:
+    login_url: "http://userservice:8080/login?username=testuser&password=bankofanthos"
+    file: /tmp/orion_token
+  p1_targets: 8
+  targets:
+    - http://balancereader:8080/ready
+    - http://ledgerwriter:8080/ready
+    - http://transactionhistory:8080/ready
+    - http://userservice:8080/ready
+    - http://contacts:8080/ready
+    - http://frontend:80/ready
+    - {url: "http://balancereader:8080/balances/1011226111", auth: true}
+    - {url: "http://transactionhistory:8080/transactions/1011226111", auth: true}
+    - {url: "http://frontend:80/home", cookie: true, body_must_not_contain: "$---"}
+
+timing:
+  baseline_s: 30
+  debounce_k: 3
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  t_action_s: 60
+  t_max_s: 600
+  window_w_s: 120
+  max_gap_s: 12
+  horizons_s: [135, 240, 480]
+  up_at_decision_rounds: 3
+  observe_at_s: [10, 30, 90, 120, 180, 300, 450, 590]
+  snapshot_at_s: 40                       # raw snapshot starts here, in the background
+  snapshot_wait_s: 20                     # the decision waits for it at most this long
+  episode_estimate_s: 900
+  session_budget_s: 18000
+
+reset:
+  golden_dir: golden_p2
+  log_dir: runs_reset
+  loadgenerator: loadgenerator
+  restart_after_restore: [balancereader, transactionhistory]
+  check_account: "1011226111"
+  local_routing: "883745000"
+  extra_objects:
+    - [deployment, frontend-canary]
+
+design:
+  seed: 20261215
+  classes: [PFL, PFB, PFT, NPF, DBF]
+  action_times_s: [60, 120, 180, 240, 300, 360, 420, null]   # null = never act
+  reps_per_class_and_time: 15
+  fault_duration_s: {low: 90, high: 510}  # uniform on whole seconds, drawn in the schedule
+  default_point: "db35fea manifests as deployed by testbed/setup.sh: target replicas 1, loadgenerator USERS 5"
+  sessions: 38
+  waves: 2                                # sessions 1-19, then 20-38 (20 concurrent jobs on GitHub Free)
+  sentinels:
+    - {run: S1, arm: action}
+    - {run: RPK, arm: action}
+
+stopping:
+  - "X0 cross-run restore fails: no episode starts."
+  - "An injection is rejected, or a verified reset fails: the session stops; that episode is invalid."
+  - "Two invalid episodes in a row: the session stops for a harness check."
+  - "Session time budget: no new episode starts if it could end after session_budget_s."
+  - "A stopped session may be resumed once, on a fresh runner, from its first episode not run (workflow input start_at). The resume is logged."
+  - "A session that never starts (setup failure) is run again from its first episode; its schedule is unchanged."
+
+outcomes:                                 # computed after all sessions from the stored rounds
+  primary_sli: "p2 (all targets); p1 alongside"
+  attainment: "recovered_by[H] for H in 135, 240, 480 s (debounced recovery start, outcome.py, as in T4b)"
+  actions: "action_taken (the action ran: assigned time reached and SLI not up)"
+  action_cost: "pods created after the action time and summed restarts (pods_end); failing probe rounds per target in the 120 s after the action"
+  secondary: "recovery start in seconds (time to recovery), reported beside attainment"
+  analysis: "plan sections 19 and 20: doubly robust estimates with known propensities (1/8), 5-fold cross-fitting by session, session bootstrap; Hajek as sensitivity. Analysis code frozen with this file."
+
+runs:
+  PFL:
+    class: pod_failure_ledgerwriter
+    target: ledgerwriter
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfl, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: ledgerwriter}}\n"
+    action: [rollout, restart, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfl, -n, boa, --ignore-not-found]
+  PFB:
+    class: pod_failure_balancereader
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pfb, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: balancereader}}\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, podchaos, t3b-pfb, -n, boa, --ignore-not-found]
+  PFT:
+    class: pod_failure_transactionhistory
+    target: transactionhistory
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-pft, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: transactionhistory}}\n"
+    action: [rollout, restart, deployment/transactionhistory, -n, boa]
+    cleanup: [delete, podchaos, t3b-pft, -n, boa, --ignore-not-found]
+  NPF:
+    class: partition_frontend_to_balancereader
+    target: frontend
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: NetworkChaos\nmetadata: {name: t3b-npf, namespace: boa}\nspec:\n  action: partition\n  mode: all\n  selector: {namespaces: [boa], labelSelectors: {app: frontend}}\n  direction: to\n  target: {mode: all, selector: {namespaces: [boa], labelSelectors: {app: balancereader}}}\n  duration: \"__DURATION__\"\n"
+    action: [rollout, restart, deployment/frontend, -n, boa]
+    cleanup: [delete, networkchaos, t3b-npf, -n, boa, --ignore-not-found]
+  DBF:
+    class: pod_failure_ledger_db
+    target: ledger-db
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: t3b-dbf, namespace: boa}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [boa], labelSelectors: {app: ledger-db}}\n"
+    action: [rollout, restart, deployment/balancereader, deployment/transactionhistory, deployment/ledgerwriter, -n, boa]
+    cleanup: [delete, podchaos, t3b-dbf, -n, boa, --ignore-not-found]
+  S1:
+    class: service_selector_change
+    target: balancereader
+    inject: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader-misconfigured"}}}']
+    action: [patch, service, balancereader, -n, boa, -p, '{"spec":{"selector":{"app":"balancereader"}}}']
+  RPK:
+    class: pod_kill_balancereader
+    target: balancereader
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: p1-podkill, namespace: boa}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [boa], labelSelectors:\
+      \ {app: balancereader}}\n"
+    action: [rollout, restart, deployment/balancereader, -n, boa]
+    cleanup: [delete, podchaos, p1-podkill, -n, boa, --ignore-not-found]

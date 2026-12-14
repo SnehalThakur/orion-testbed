@@ -110,6 +110,7 @@ def main() -> int:
             (out / f"{ep['episode_id']}.json").write_text(json.dumps(r, default=str))
         s = r.get("summary", {})
         brief = {"episode_id": ep["episode_id"], "cell": ep["cell"], "arm": ep["arm"], "role": ep["role"],
+                 "action_at_s": ep.get("action_at_s"), "fault_duration_s": ep.get("fault_duration_s"),
                  "valid": r.get("valid"), "invalid_reason": r.get("invalid_reason"),
                  "action_taken": r.get("action_taken"),
                  "up_at_decision_p2": (r.get("features") or {}).get("up_at_decision_p2"),

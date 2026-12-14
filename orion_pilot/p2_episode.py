@@ -63,6 +63,8 @@ def make_schedule(cfg: dict, protocol_sha256: str) -> dict:
     in different waves. Episode order within a session is shuffled with the same seed.
     D4: sentinels open and close every session; their order alternates by session."""
     d = cfg["design"]
+    if "action_times_s" in d:
+        return make_schedule_timed(cfg, protocol_sha256)
     rng = random.Random(int(d["seed"]))
     cells = cell_list(cfg)
     rng.shuffle(cells)
@@ -93,6 +95,43 @@ def make_schedule(cfg: dict, protocol_sha256: str) -> dict:
             e["session"] = si + 1
             e["index"] = j
         sessions.append({"session": si + 1, "wave": si % n_w + 1, "episodes": eps})
+    return {"protocol_version": cfg["protocol_version"], "protocol_sha256": protocol_sha256,
+            "seed": int(d["seed"]), "sessions": sessions}
+
+
+def make_schedule_timed(cfg: dict, protocol_sha256: str) -> dict:
+    """Main study: the arm is an action time (None = never). Every (class, time, replicate) unit is a single
+    episode. Units are shuffled with the seed, each gets its fault duration (uniform whole seconds, drawn
+    in shuffled order), and they are dealt round-robin over the sessions; order within a session is shuffled
+    with the same seed. Waves are contiguous blocks of sessions. Sentinels as in D4."""
+    d = cfg["design"]
+    rng = random.Random(int(d["seed"]))
+    n_s, n_w = int(d["sessions"]), int(d["waves"])
+    lo, hi = int(d["fault_duration_s"]["low"]), int(d["fault_duration_s"]["high"])
+    units = [(c, at, rep) for c in d["classes"] for at in d["action_times_s"]
+             for rep in range(1, int(d["reps_per_class_and_time"]) + 1)]
+    rng.shuffle(units)
+    durations = [rng.randint(lo, hi) for _ in units]
+    slots = [[] for _ in range(n_s)]
+    for i, (u, dur) in enumerate(zip(units, durations)):
+        slots[i % n_s].append((u, dur))
+    sessions = []
+    for si, plist in enumerate(slots):
+        study = [{"role": "study", "run": c, "design": {}, "cell": c, "point": "default", "rep": rep,
+                  "arm": "never" if at is None else f"at{at}", "action_at_s": at, "fault_duration_s": dur}
+                 for (c, at, rep), dur in plist]
+        rng.shuffle(study)
+        sen = list(d["sentinels"]) if si % 2 == 0 else list(reversed(d["sentinels"]))
+        first = {"role": "sentinel", "run": sen[0]["run"], "design": {}, "cell": sen[0]["run"], "point": "sentinel",
+                 "rep": 0, "arm": sen[0]["arm"], "position": "start"}
+        last = {"role": "sentinel", "run": sen[1]["run"], "design": {}, "cell": sen[1]["run"], "point": "sentinel",
+                "rep": 0, "arm": sen[1]["arm"], "position": "end"}
+        eps = [first, *study, last]
+        for j, e in enumerate(eps, start=1):
+            e["episode_id"] = f"s{si + 1:02d}-{j:02d}"
+            e["session"] = si + 1
+            e["index"] = j
+        sessions.append({"session": si + 1, "wave": si * n_w // n_s + 1, "episodes": eps})
     return {"protocol_version": cfg["protocol_version"], "protocol_sha256": protocol_sha256,
             "seed": int(d["seed"]), "sessions": sessions}
 
@@ -225,6 +264,21 @@ def warning_events(cfg: dict, since_wall: float) -> list:
     return out
 
 
+def pods_brief(cfg: dict) -> list:
+    """Every pod in the namespace: app label, creation time, phase, Ready, summed restart count.
+    Pods created after the action time, and restarts, are the measured cost of an action."""
+    pods = _json(["get", "pods", "-n", cfg["namespace"], "-o", "json"]) or {}
+    out = []
+    for it in pods.get("items", []):
+        md, st = it["metadata"], it.get("status", {})
+        conds = {c["type"]: c["status"] for c in st.get("conditions", [])}
+        out.append({"name": md["name"], "app": (md.get("labels") or {}).get("app"),
+                    "created": md.get("creationTimestamp"), "created_wall": _iso(md.get("creationTimestamp")),
+                    "phase": st.get("phase"), "ready": conds.get("Ready"),
+                    "restarts": sum((c.get("restartCount") or 0) for c in st.get("containerStatuses") or [])})
+    return out
+
+
 def decision_features(cfg: dict, spec: dict, samples: list, t: float, t0_wall: float, dry: bool) -> dict:
     """D2: recorded at t_action in both arms, before any action. Probe-based parts first, then cluster reads."""
     sl, tm = cfg["sli"], cfg["timing"]
@@ -333,6 +387,21 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
     # 4. observe to t_max; decision at t_action (D1, D2)
     obs_at = list(tm["observe_at_s"])
     decided = False
+    timed = "action_at_s" in ep                  # main study: the arm is an action time (None = never)
+    pending = None                               # timed action still to come: its time in s
+
+    def act_now(t_rel, reason_if_up):
+        up_now = sli_up(rec["samples"], tm["up_at_decision_rounds"], sl["expected_codes"],
+                        sl["p1_targets"] if sl.get("primary", "p2") == "p1" else None)
+        rec["up_at_action"] = up_now
+        if up_now and not dry:
+            event("no_action", t=round(t_rel, 2), reason=reason_if_up)
+            return
+        act = undo_to_revision(spec["action"], pre_rev)
+        ta = time.time() - t0
+        ra = kubectl(act, check=False, dry=dry)
+        rec["action_taken"], rec["action_wall"] = True, time.time()
+        event("action", t=round(ta, 2), cmd=act, rc=ra.returncode, stdout=ra.stdout[-300:], stderr=ra.stderr[-300:])
     snap_at, snap_bg = tm.get("snapshot_at_s"), None    # T3b: raw snapshot before the decision
     while True:
         t = time.time() - t0
@@ -356,7 +425,16 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
             feats = decision_features(cfg, spec, rec["samples"], t, t0, dry)
             rec["features"] = feats
             up = feats[f"up_at_decision_{sl.get('primary', 'p2')}"]
-            if ep["arm"] == "action" and not up:
+            if timed:
+                at = ep["action_at_s"]
+                if at is None:
+                    event("no_action", t=round(time.time() - t0, 2), reason="assigned never")
+                elif at <= tm["t_action_s"]:
+                    act_now(time.time() - t0, "sli_up_at_action_time")
+                else:
+                    pending = float(at)
+                    event("action_scheduled", t=round(time.time() - t0, 2), at=at)
+            elif ep["arm"] == "action" and not up:
                 act = undo_to_revision(spec["action"], pre_rev)
                 ta = time.time() - t0
                 ra = kubectl(act, check=False, dry=dry)
@@ -366,12 +444,18 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
             else:
                 event("no_action", t=round(time.time() - t0, 2),
                       reason="assigned no_action" if ep["arm"] != "action" else "sli_up_at_decision")
+        if pending is not None and (t >= pending or dry):
+            act_now(time.time() - t0, "sli_up_at_action_time")
+            pending = None
         if dry:
             break
         ok, codes = p2_probe.probe_round(cfg, dry)
         rec["samples"].append([round(time.time() - t0, 2), ok, codes])
         time.sleep(sl["probe_interval_s"])
     rec["observe_end_s"] = round(time.time() - t0, 2)
+    # 4a. cost of the action, measured in every arm: every pod in the namespace at the end of observation
+    if timed:
+        rec["pods_end"] = [] if dry else pods_brief(cfg)
     # 4b. remove a Chaos Mesh object before the reset
     if spec.get("cleanup"):
         rc_ = kubectl(spec["cleanup"], check=False, dry=dry)
