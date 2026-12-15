@@ -11,16 +11,12 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from orion_pilot.p2_scrub import symptom_of  # noqa: E402
+
 
 def symptom(objects_json: str) -> str:
-    bad = set()
-    for it in json.loads(objects_json)["items"]:
-        if it.get("kind") != "Pod":
-            continue
-        conds = {c["type"]: c["status"] for c in it.get("status", {}).get("conditions", [])}
-        if conds.get("Ready") != "True":
-            bad.add(it["metadata"].get("labels", {}).get("app", it["metadata"]["name"]))
-    return "not_ready:" + ",".join(sorted(bad)) if bad else "all_ready"
+    return symptom_of(json.loads(objects_json)["items"])
 
 
 def table(folder: Path) -> Counter:

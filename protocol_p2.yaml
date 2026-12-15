@@ -102,7 +102,8 @@ outcomes:                                 # computed after all sessions from the
   actions: "action_taken (the action ran: assigned time reached and SLI not up)"
   action_cost: "pods created after the action time and summed restarts (pods_end); failing probe rounds per target in the 120 s after the action"
   secondary: "recovery start in seconds (time to recovery), reported beside attainment"
-  analysis: "plan sections 19 and 20: doubly robust estimates with known propensities (1/8), 5-fold cross-fitting by session, session bootstrap; Hajek as sensitivity. Analysis code frozen with this file."
+  analysis: "testbed/p2_analyze.py with orion_pilot/p2_policy.py and orion_pilot/p2_scrub.py, frozen with this file (seed 20261216, 5 folds of sessions, gate bootstrap 500, evaluation bootstrap 2000, kappa 0.02, delta 0.05). Doubly robust scores with the known propensity 1/8; Hajek as sensitivity. Plan sections 19 to 22."
+  policy_input: "the symptom from the scrubbed snapshot (pods not Ready) and the deadline; never the fault type or the drawn duration"
 
 runs:
   PFL:

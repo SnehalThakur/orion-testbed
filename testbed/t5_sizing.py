@@ -21,17 +21,12 @@ from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from orion_pilot.stats import newcombe_diff, wilson  # noqa: E402
+from orion_pilot.p2_policy import (ARMS, CURE_MARGIN, D_GRID, D_HI, D_LO, GRID, HS, NEVER,  # noqa: E402,F401
+                                   choose, cure_cdf, fit_params, model_p, model_pd)
 
-GRID = [60, 120, 180, 240, 300, 360, 420]       # nominal action times (s)
-NEVER = 10_000.0                                # "never act" coded as a time after T_MAX
-ARMS = GRID + [NEVER]
-HS = [135, 240, 480]
 CLASSES = ["PFL", "PFB", "PFT", "NPF", "DBF"]
 CURES = {"PFL": True, "PFB": True, "PFT": True, "NPF": True, "DBF": False}
-D_LO, D_HI = 90, 510
-D_GRID = np.arange(D_LO, D_HI + 1, dtype=float)
 T_MAX = 600.0
-CURE_MARGIN = 5.0                                # recovery this long before the fault's end counts as cured by the action
 FAULT_S_T4B = 300.0
 SD_SESSION_LOG = 0.0117                          # T4b sentinels, method of moments
 # T3b no-action lags (plan section 15, runs_t3b): used only in the "t3b_lag" stress scenario.
@@ -115,109 +110,7 @@ def simulate(p: dict, cls: np.ndarray, d: np.ndarray, a: np.ndarray, u: np.ndarr
     return {"rs": rs, "acted": acted, "t": np.where(acted, t, np.nan)}
 
 
-# ---------------------------------------------------------------- the planning model (gate's estimator)
-def cure_cdf(x, mulogR, sdlogR, delay, sdd):
-    """P(delay + R <= x): normal approximation to the sum of the action delay and the restart time."""
-    mR = np.exp(mulogR + sdlogR ** 2 / 2)
-    vR = (np.exp(sdlogR ** 2) - 1) * np.exp(2 * mulogR + sdlogR ** 2)
-    return norm.cdf((x - delay - mR) / np.sqrt(vR + sdd ** 2))
-
-
-def model_p(muL, sdL, mulogR, sdlogR, peff, delay, sdd):
-    """Predicted attainment p[a, H] and action rate r[a] for arrays of parameters (shape B).
-    d is uniform on whole seconds D_LO..D_HI (known by design, unseen by any policy)."""
-    muL, sdL, mulogR, sdlogR, peff, delay, sdd = (np.atleast_1d(np.asarray(x, float))
-                                                  for x in (muL, sdL, mulogR, sdlogR, peff, delay, sdd))
-
-    B = len(muL)
-
-    def F(x):                                   # P(T_nat <= x), shape (B,)
-        x = np.broadcast_to(np.atleast_1d(np.asarray(x, float)), (B,))[:, None]
-        return norm.cdf((x - D_GRID[None, :] - muL[:, None]) / sdL[:, None]).mean(axis=1)
-
-    P = np.zeros((B, len(ARMS), len(HS)))
-    Rr = np.zeros((B, len(ARMS)))
-    FH = np.stack([F(h) for h in HS], axis=1)
-    for i, a in enumerate(ARMS):
-        if a >= NEVER:
-            P[:, i, :] = FH
-            continue
-        t = a + delay
-        Rr[:, i] = 1.0 - F(t)
-        for j, h in enumerate(HS):
-            pr = cure_cdf(h - a, mulogR, sdlogR, delay, sdd)
-            P[:, i, j] = FH[:, j] + (1.0 - FH[:, j]) * peff * pr
-    return P, Rr
-
-
-def fit_params(rows: dict, w: np.ndarray | None = None) -> tuple:
-    """Weighted estimates per class from training episodes (w: bootstrap weights, shape (B, n))."""
-    n = len(rows["d"])
-    if w is None:
-        w = np.ones((1, n))
-    arm, d, rs, acted, t = rows["a"], rows["d"], rows["rs"], rows["acted"], rows["t"]
-    fin = np.isfinite(rs)
-    mL = (arm >= NEVER) & fin                       # never arm: lag L = rs - d
-    L = np.where(mL, rs - d, 0.0)
-    mR = acted & fin & (rs < d - CURE_MARGIN)       # cured before the fault ended: R = rs - t
-    lR = np.where(mR, np.log(np.maximum(np.where(mR, rs - t, 1.0), 1e-3)), 0.0)
-    mE = acted & (d - np.nan_to_num(t, nan=0.0) > 120)
-    cured = np.where(mE, fin & (rs < d - CURE_MARGIN), False)
-    dl = np.where(acted, np.nan_to_num(t) - arm, 0.0)
-
-    def wmean(mask, x):
-        s = w @ mask.astype(float)
-        return np.where(s > 0, (w @ (mask * x)) / np.maximum(s, 1e-12), np.nan), s
-
-    def wsd(mask, x, m):
-        s = w @ mask.astype(float)
-        v = (w @ (mask * x ** 2)) / np.maximum(s, 1e-12) - m ** 2
-        return np.sqrt(np.maximum(v, 0) * s / np.maximum(s - 1, 1e-12))
-
-    muL, sL = wmean(mL, L)
-    sdL = np.maximum(np.nan_to_num(wsd(mL, L, np.nan_to_num(muL)), nan=0.0), 1.0)
-    muL = np.nan_to_num(muL, nan=0.0)
-    mulR, sR = wmean(mR, lR)
-    sdlR = np.maximum(np.nan_to_num(wsd(mR, lR, np.nan_to_num(mulR)), nan=0.0), 0.02)
-    mulR = np.nan_to_num(mulR, nan=math.log(60.0))
-    pe, sE = wmean(mE, cured.astype(float))
-    pe = np.where(sE > 0, pe, 1.0)                  # no evidence yet: assume the action helps (acts more)
-    dly, _ = wmean(acted, dl)
-    sdd = np.maximum(np.nan_to_num(wsd(acted, dl, np.nan_to_num(dly, nan=2.0)), nan=0.0), 0.3)
-    dly = np.nan_to_num(dly, nan=2.0)
-    return muL, sdL, mulR, sdlR, pe, dly, sdd
-
-
-def choose(Pb, Rb, P0, R0, kappa, q=0.95):
-    """Latest-action rule: among arms whose bootstrap q-quantile of the loss p(60)-p(a) is <= kappa,
-    take the one with the lowest estimated action rate (ties: the earlier arm). Returns arm index per H."""
-    out = []
-    for j in range(len(HS)):
-        loss = Pb[:, 0, j][:, None] - Pb[:, :, j]
-        ok = np.quantile(loss, q, axis=0) <= kappa
-        ok[0] = True
-        cand = [i for i in range(len(ARMS)) if ok[i]]
-        out.append(min(cand, key=lambda i: (round(R0[i], 6), i)))
-    return out
-
-
-# ---------------------------------------------------------------- outcome model at a given d (for the doubly robust estimator)
-def model_pd(params, d):
-    """P(Y_H = 1 | d, arm) and P(action executed | d, arm) for one class's point estimates; d is a vector."""
-    muL, sdL, mulogR, sdlogR, peff, delay, sdd = (float(np.atleast_1d(x)[0]) for x in params)
-    P = np.zeros((len(d), len(ARMS), len(HS)))
-    Ra = np.zeros((len(d), len(ARMS)))
-    FH = np.stack([norm.cdf((h - d - muL) / sdL) for h in HS], axis=1)
-    for i, a in enumerate(ARMS):
-        if a >= NEVER:
-            P[:, i, :] = FH
-            continue
-        t = a + delay
-        Ra[:, i] = 1.0 - norm.cdf((t - d - muL) / sdL)
-        for j, h in enumerate(HS):
-            pr = float(cure_cdf(h - a, mulogR, sdlogR, delay, sdd))
-            P[:, i, j] = FH[:, j] + (1.0 - FH[:, j]) * peff * pr
-    return P, Ra
+# ---------------------------------------------------------------- the decision model: orion_pilot/p2_policy.py
 
 
 # ---------------------------------------------------------------- one simulated study
@@ -455,6 +348,26 @@ def sizing(dv, runs, seed, out_path=None):
         if out_path:
             Path(out_path).write_text(json.dumps(res))
     return res, truths
+
+
+def sim_table(p: dict, m: int, seed: int, sess_size: int = 16) -> dict:
+    """A simulated main study in the table format of testbed/p2_analyze.py (for testing the analysis)."""
+    rng = np.random.default_rng(seed)
+    na = len(ARMS)
+    cls = np.repeat(np.arange(len(CLASSES)), m * na)
+    ai = np.tile(np.repeat(np.arange(na), m), len(CLASSES))
+    perm = rng.permutation(len(cls))
+    cls, ai = cls[perm], ai[perm]
+    n = len(cls)
+    d = rng.integers(D_LO, D_HI + 1, n).astype(float)
+    sess = np.arange(n) // sess_size
+    a = np.array(ARMS)[ai]
+    sim = simulate(p, cls, d, a, rng.normal(0, SD_SESSION_LOG, sess.max() + 1)[sess], rng)
+    return {"episode_id": [f"e{i:04d}" for i in range(n)], "types": list(CLASSES), "cls": cls,
+            "symptom": [CLASSES[k] for k in cls], "ai": ai, "a": a, "d": d, "rs": sim["rs"], "acted": sim["acted"],
+            "t": sim["t"], "Y": np.stack([sim["rs"] <= h for h in HS], axis=1).astype(float), "session": sess + 1,
+            "pods_new": np.where(sim["acted"], 1.0, np.nan), "restarts": np.zeros(n),
+            "bad_after": np.where(sim["acted"], 3.0, np.nan)}
 
 
 if __name__ == "__main__":

@@ -121,6 +121,18 @@ LEAK_PATTERNS = (re.compile(r"chaos", re.I), re.compile(r"/pause[:@]"), re.compi
                  re.compile(r"t3b-"))
 
 
+def symptom_of(objects: list) -> str:
+    """The symptom a policy may use: the app labels of pods whose Ready condition is not True."""
+    bad = set()
+    for it in objects:
+        if it.get("kind") != "Pod":
+            continue
+        conds = {c["type"]: c["status"] for c in (it.get("status") or {}).get("conditions", [])}
+        if conds.get("Ready") != "True":
+            bad.add((it["metadata"].get("labels") or {}).get("app", it["metadata"]["name"]))
+    return "not_ready:" + ",".join(sorted(bad)) if bad else "all_ready"
+
+
 def leaks(scrubbed: dict) -> list:
     """Leak patterns still present in what an agent is shown (objects, events, logs). Must be empty."""
     s = json.dumps({k: scrubbed[k] for k in ("objects", "events", "logs")})
