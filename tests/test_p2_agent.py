@@ -93,3 +93,22 @@ def test_temperature_guard_without_nvidia_smi(monkeypatch):
     monkeypatch.setattr(G, "gpu_temp", lambda: next(seq))
     monkeypatch.setattr(G.time, "sleep", lambda s: None)
     assert G.wait_cool(80, 70, log=lambda *_: None) == 69
+
+
+@stored
+def test_one_archive_only(tmp_path):
+    first = sorted(l.split()[-1] for l in (ROOT / "runs_t4b" / "SHA256SUMS.txt").read_text().splitlines() if l.strip())[0]
+    ids = [r["episode_id"] for r in G.episodes(ROOT / "runs_t4b", first)]
+    assert ids and all(i.startswith("s01-") for i in ids)
+    with pytest.raises(SystemExit):
+        list(G.episodes(ROOT / "runs_t4b", "no-such.zip"))
+
+
+def test_cpu_workflow_pins_the_laptop_setup():
+    import yaml
+    text = (ROOT / ".github" / "workflows" / "agents_cpu.yml").read_text()
+    w = yaml.safe_load(text)
+    assert w["env"]["OLLAMA_VERSION"] == "0.40.22"                 # the version on the laptop, 15 Dec 2026
+    assert "python3 -m orion_pilot.p2_agent run" in text and '--zip "$ARCHIVE"' in text
+    assert w["jobs"]["agents"]["timeout-minutes"] <= 360
+    assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check"]

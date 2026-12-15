@@ -13,6 +13,7 @@ trace of how the fault was injected (tested). Zero-shot: no times measured in th
     python -m orion_pilot.p2_agent run runs_p2 --model qwen2.5:7b --out agents/qwen25_7b.jsonl
     python -m orion_pilot.p2_agent export agents/qwen25_7b.jsonl agents/qwen3_8b.jsonl > agents.json
 
+On GitHub-hosted runners (CPU only), .github/workflows/agents_cpu.yml runs one archive per job.
 Safe on a laptop: one call at a time, a pause between calls, and a GPU temperature guard (nvidia-smi):
 no call starts at or above --max-temp; it waits until the GPU is at or below --resume-temp. Each finished
 episode is appended to the output file at once, so a stopped run resumes where it stopped.
@@ -170,9 +171,13 @@ def call(url: str, model: str, system: str, user: str, think: bool | None, num_c
         return json.loads(resp.read())
 
 
-def episodes(folder: Path):
+def episodes(folder: Path, only: str | None = None):
     sums = dict(reversed(l.split()) for l in (folder / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines() if l.strip())
+    if only and only not in sums:
+        raise SystemExit(f"{only} is not listed in {folder / 'SHA256SUMS.txt'}")
     for name, digest in sorted(sums.items()):
+        if only and name != only:
+            continue
         raw = (folder / name).read_bytes()
         if hashlib.sha256(raw).hexdigest() != digest:
             raise SystemExit(f"checksum mismatch: {name}")
@@ -192,7 +197,7 @@ def run(a) -> int:
     if out.exists():
         done = {json.loads(l)["episode_id"] for l in out.read_text(encoding="utf-8").splitlines() if l.strip()}
     n = 0
-    for r in episodes(Path(a.folder)):
+    for r in episodes(Path(a.folder), a.zip):
         if r["episode_id"] in done:
             continue
         if a.limit and n >= a.limit:
@@ -218,7 +223,7 @@ def run(a) -> int:
                "gpu_temp_after": gpu_temp(), "prompt_tokens": resp.get("prompt_eval_count"),
                "output_tokens": resp.get("eval_count"), "prompt_chars": len(prompt),
                "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + prompt).encode()).hexdigest(), "seed": SEED,
-               "num_ctx": a.num_ctx, "think": a.think}
+               "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip}
         with out.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         n += 1
@@ -250,6 +255,7 @@ def main(argv=None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--url", default="http://localhost:11434")
     r.add_argument("--limit", type=int, default=0)
+    r.add_argument("--zip", default=None, help="only this archive (a name listed in SHA256SUMS.txt)")
     r.add_argument("--pause", type=float, default=5.0)
     r.add_argument("--max-temp", type=int, default=80)
     r.add_argument("--resume-temp", type=int, default=70)
