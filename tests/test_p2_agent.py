@@ -36,6 +36,8 @@ def test_view_has_the_symptom_and_no_injection_trace():
     ('{"135": "act_60", "240": "act_180", "480": "never", "reason": "x"}', {"135": 60, "240": 180, "480": None}, True),
     ('<think>long</think>\nSure: {"135":"ACT_120","240":"act_120","480":"act_420","reason":""}', {"135": 120, "240": 120, "480": 420}, True),
     ('{"135": "act_90", "240": "never", "480": "never"}', {"135": 60, "240": 60, "480": 60}, False),
+    ('{"135": "act_180", "240": "act_240", "480": "act_300"}', {"135": 60, "240": 60, "480": 60}, False),
+    ('{"135": "act_120", "240": "act_180", "480": "act_420", "reason": ""}', {"135": 120, "240": 180, "480": 420}, True),
     ('{"135": "act_60"}', {"135": 60, "240": 60, "480": 60}, False),
     ("I would restart now.", {"135": 60, "240": 60, "480": 60}, False),
 ])
@@ -75,6 +77,13 @@ def test_run_resume_and_export_against_a_fake_server(tmp_path):
     ex = G.export([out])
     assert set(ex) == {"fake:1b"} and len(ex["fake:1b"]) == 6
     srv.shutdown()
+
+
+def test_each_deadline_offers_only_earlier_times():
+    assert G.ALLOWED[135] == ["act_60", "act_120", "never"]
+    assert G.ALLOWED[240] == ["act_60", "act_120", "act_180", "never"]
+    assert G.ALLOWED[480] == G.CHOICES
+    assert G.SCHEMA["properties"]["135"]["enum"] == G.ALLOWED[135]
 
 
 def test_temperature_guard_without_nvidia_smi(monkeypatch):

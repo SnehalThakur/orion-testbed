@@ -35,6 +35,8 @@ from orion_pilot.p2_scrub import leaks, scrub
 
 HS = (135, 240, 480)
 CHOICES = ["act_60", "act_120", "act_180", "act_240", "act_300", "act_360", "act_420", "never"]
+# an action at or after a deadline cannot help meet it, so each deadline offers only the earlier times
+ALLOWED = {h: [c for c in CHOICES if c == "never" or int(c.split("_")[1]) < h] for h in HS}
 FALLBACK = 60                                   # pre-registered: an invalid answer counts as acting at 60 s
 SEED = 20261217
 MAX_LOG_LINES, MAX_LINE, MAX_EVENTS = 4, 160, 20
@@ -45,8 +47,8 @@ SYSTEM = (
     "about 60 s after the alert. You decide when to run the runbook action for this alert. You may run it now (at "
     "60 s), schedule it for a later time T (it then runs at T only if the service has not recovered by then), or "
     "never run it. The goal is that the service is healthy again by the deadline. Every action has a cost (risk of "
-    "disruption and on-call work), so do not act if waiting would still meet the deadline. Answer only with the "
-    "JSON object asked for.")
+    "disruption and on-call work), so do not act if waiting would still meet the deadline. After the action, the "
+    "service needs some time to become healthy again. Answer only with the JSON object asked for.")
 
 
 def _failing(code: str) -> bool:
@@ -108,13 +110,14 @@ def render(r: dict) -> str:
 
 
 def user_prompt(view: str) -> str:
-    return (view + "\n\nFor each deadline H (seconds after the alert), choose one of: " + ", ".join(CHOICES) +
-            ". act_T means run the runbook action at T seconds, only if the service has not recovered by then; "
+    opts = "\n".join(f"  deadline {h} s: " + ", ".join(ALLOWED[h]) for h in HS)
+    return (view + "\n\nFor each deadline H (seconds after the alert), choose one option:\n" + opts +
+            "\nact_T means run the runbook action at T seconds, only if the service has not recovered by then; "
             "act_60 means now; never means do not run it.\n"
             'Answer as JSON: {"135": choice, "240": choice, "480": choice, "reason": "one or two sentences"}')
 
 
-SCHEMA = {"type": "object", "properties": {**{str(h): {"type": "string", "enum": CHOICES} for h in HS},
+SCHEMA = {"type": "object", "properties": {**{str(h): {"type": "string", "enum": ALLOWED[h]} for h in HS},
                                            "reason": {"type": "string"}},
           "required": [str(h) for h in HS] + ["reason"]}
 
@@ -128,7 +131,7 @@ def parse(text: str) -> tuple[dict, bool]:
         out = {}
         for h in HS:
             c = str(obj[str(h)]).strip().lower()
-            if c not in CHOICES:
+            if c not in ALLOWED[h]:
                 raise ValueError(c)
             out[str(h)] = None if c == "never" else int(c.split("_")[1])
         return out, True
