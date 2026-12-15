@@ -1,0 +1,86 @@
+"""Tests for the LLM agent baseline harness (orion_pilot/p2_agent.py): the operator's view, parsing, and a
+full run against a fake Ollama server (no model, no GPU)."""
+import http.server
+import json
+import re
+import threading
+from pathlib import Path
+
+import pytest
+
+from orion_pilot import p2_agent as G
+
+ROOT = Path(__file__).resolve().parents[1]
+stored = pytest.mark.skipif(not (ROOT / "runs_t4b" / "SHA256SUMS.txt").exists(), reason="no stored pilot runs")
+TARGET = {"PFL": "ledgerwriter:8080/ready", "PFB": "balancereader:8080/ready", "PFT": "transactionhistory:8080/ready"}
+
+
+@stored
+def test_view_has_the_symptom_and_no_injection_trace():
+    n = 0
+    for r in G.episodes(ROOT / "runs_t4b"):
+        v = G.SYSTEM + G.user_prompt(G.render(r))
+        assert not re.search(r"chaos|/pause[:@]|definition changed|inject|experiment", v, re.I), r["episode_id"]
+        assert not re.search(r"\bfault\b", v, re.I), r["episode_id"]
+        assert len(v) <= 12_000
+        run = r["run"]
+        if run in TARGET:
+            assert TARGET[run] in v.splitlines()[1], (r["episode_id"], v.splitlines()[1])
+        assert "kubectl " + " ".join(r["spec"]["action"]) in v
+        assert str(r.get("fault_duration_s")) not in v.splitlines()[0]
+        n += 1
+    assert n == 56
+
+
+@pytest.mark.parametrize("text,want,valid", [
+    ('{"135": "act_60", "240": "act_180", "480": "never", "reason": "x"}', {"135": 60, "240": 180, "480": None}, True),
+    ('<think>long</think>\nSure: {"135":"ACT_120","240":"act_120","480":"act_420","reason":""}', {"135": 120, "240": 120, "480": 420}, True),
+    ('{"135": "act_90", "240": "never", "480": "never"}', {"135": 60, "240": 60, "480": 60}, False),
+    ('{"135": "act_60"}', {"135": 60, "240": 60, "480": 60}, False),
+    ("I would restart now.", {"135": 60, "240": 60, "480": 60}, False),
+])
+def test_parse(text, want, valid):
+    assert G.parse(text) == (want, valid)
+
+
+class Fake(http.server.BaseHTTPRequestHandler):
+    calls = []
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Fake.calls.append(body)
+        ans = {"135": "act_60", "240": "act_120", "480": "never", "reason": "test"}
+        out = json.dumps({"message": {"content": json.dumps(ans)}, "prompt_eval_count": 2500, "eval_count": 30}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *a):
+        pass
+
+
+@stored
+def test_run_resume_and_export_against_a_fake_server(tmp_path):
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_port}"
+    out = tmp_path / "a.jsonl"
+    args = ["run", str(ROOT / "runs_t4b"), "--model", "fake:1b", "--out", str(out), "--url", url, "--pause", "0", "--limit", "3"]
+    assert G.main(args) == 0 and G.main(args) == 0                       # second run resumes: 3 more, no repeats
+    recs = [json.loads(l) for l in out.read_text().splitlines()]
+    assert len(recs) == 6 and len({r["episode_id"] for r in recs}) == 6
+    assert all(r["valid"] and not r["truncated"] and r["choice"] == {"135": 60, "240": 120, "480": None} for r in recs)
+    body = Fake.calls[0]
+    assert body["options"] == {"temperature": 0, "seed": G.SEED, "num_ctx": 6144} and body["format"] == G.SCHEMA
+    assert "think" not in body
+    ex = G.export([out])
+    assert set(ex) == {"fake:1b"} and len(ex["fake:1b"]) == 6
+    srv.shutdown()
+
+
+def test_temperature_guard_without_nvidia_smi(monkeypatch):
+    monkeypatch.setattr(G, "gpu_temp", lambda: None)
+    assert G.wait_cool(80, 70, log=lambda *_: None) is None
+    seq = iter([85, 78, 69])
+    monkeypatch.setattr(G, "gpu_temp", lambda: next(seq))
+    monkeypatch.setattr(G.time, "sleep", lambda s: None)
+    assert G.wait_cool(80, 70, log=lambda *_: None) == 69

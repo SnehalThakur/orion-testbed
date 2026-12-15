@@ -4,3 +4,4 @@ __pycache__/
 bin/
 boa-src/
 out/
+agents_test/

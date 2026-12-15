@@ -1,0 +1,276 @@
+"""LLM agent baseline for Paper 2 (plan sections 19 to 22). Standard library only: runs on the laptop.
+
+For each valid study episode of a session archive, the agent sees an operator's view of the evidence at the
+decision time (about 60 s after the alert) and chooses, for each deadline H in 135, 240 and 480 s, when to
+run the runbook action: at 60 s, at a later time T (run only if the service has not recovered by then), or
+never. Its choices are scored by testbed/p2_analyze.py with the same estimator as every other policy.
+
+The view is built from the scrubbed snapshot (orion_pilot/p2_scrub.py) and the probe rounds before the
+decision. It holds: failing probe targets in the last 3 rounds, workloads, pods, services without ready
+endpoints, recent events and short log tails. It never holds the fault type, the drawn duration, or any
+trace of how the fault was injected (tested). Zero-shot: no times measured in this study are given.
+
+    python -m orion_pilot.p2_agent run runs_p2 --model qwen2.5:7b --out agents/qwen25_7b.jsonl
+    python -m orion_pilot.p2_agent export agents/qwen25_7b.jsonl agents/qwen3_8b.jsonl > agents.json
+
+Safe on a laptop: one call at a time, a pause between calls, and a GPU temperature guard (nvidia-smi):
+no call starts at or above --max-temp; it waits until the GPU is at or below --resume-temp. Each finished
+episode is appended to the output file at once, so a stopped run resumes where it stopped.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+from orion_pilot.p2_scrub import leaks, scrub
+
+HS = (135, 240, 480)
+CHOICES = ["act_60", "act_120", "act_180", "act_240", "act_300", "act_360", "act_420", "never"]
+FALLBACK = 60                                   # pre-registered: an invalid answer counts as acting at 60 s
+SEED = 20261217
+MAX_LOG_LINES, MAX_LINE, MAX_EVENTS = 4, 160, 20
+
+SYSTEM = (
+    "You are the on-call site reliability engineer for Bank of Anthos, a banking web application running on "
+    "Kubernetes in namespace boa. An alert fired at t = 0 s because the health probes started failing. It is now "
+    "about 60 s after the alert. You decide when to run the runbook action for this alert. You may run it now (at "
+    "60 s), schedule it for a later time T (it then runs at T only if the service has not recovered by then), or "
+    "never run it. The goal is that the service is healthy again by the deadline. Every action has a cost (risk of "
+    "disruption and on-call work), so do not act if waiting would still meet the deadline. Answer only with the "
+    "JSON object asked for.")
+
+
+def _failing(code: str) -> bool:
+    c = str(code).strip()
+    return not c.startswith("200") or "body" in c
+
+
+def render(r: dict) -> str:
+    """Operator's view of one episode record at its decision time."""
+    feats = r.get("features") or {}
+    t_dec = feats.get("t") or 60.0
+    targets = list(((r.get("summary") or {}).get("failing_rounds_per_target") or {}).keys())
+    rounds = [s for s in r.get("samples", []) if s[0] <= t_dec][-3:]
+    failing = [t for i, t in enumerate(targets) if any(_failing(s[2][i]) for s in rounds if i < len(s[2]))]
+    sc = scrub(r["snapshot"], r["t0_wall"])
+    objs = sc["objects"]
+    L = [f"Time since alert: {t_dec:.0f} s.",
+         f"Health probe targets failing in the last {len(rounds)} rounds: " + (", ".join(failing) or "none"),
+         "Runbook action for this alert: kubectl " + " ".join(r["spec"]["action"]), "", "Workloads (ready/desired):"]
+    for it in objs:
+        if it["kind"] in ("Deployment", "StatefulSet"):
+            st, sp = it.get("status") or {}, it.get("spec") or {}
+            L.append(f"  {it['kind'].lower()}/{it['metadata']['name']}: {st.get('readyReplicas') or 0}/{sp.get('replicas')}")
+    L += ["", "Pods (name, phase, ready, restarts, state):"]
+    for it in objs:
+        if it["kind"] != "Pod":
+            continue
+        st = it.get("status") or {}
+        conds = {c["type"]: c["status"] for c in st.get("conditions", [])}
+        states = []
+        for cs in st.get("containerStatuses") or []:
+            w = (cs.get("state") or {}).get("waiting") or {}
+            lt = (cs.get("lastState") or {}).get("terminated") or {}
+            s = cs["name"] + (f" waiting:{w.get('reason')}" if w else "") + \
+                (f" last-terminated:{lt.get('reason')}(exit {lt.get('exitCode')})" if lt else "")
+            states.append(s)
+        rs = sum(cs.get("restartCount") or 0 for cs in st.get("containerStatuses") or [])
+        L.append(f"  {it['metadata']['name']}: {st.get('phase')}, ready={conds.get('Ready')}, restarts={rs}, " + "; ".join(states))
+    ready_eps = {}
+    for it in objs:
+        if it["kind"] == "EndpointSlice":
+            svc = (it["metadata"].get("labels") or {}).get("kubernetes.io/service-name")
+            n = sum(1 for e in it.get("endpoints") or [] if (e.get("conditions") or {}).get("ready"))
+            ready_eps[svc] = ready_eps.get(svc, 0) + n
+    none = sorted(it["metadata"]["name"] for it in objs if it["kind"] == "Service" and ready_eps.get(it["metadata"]["name"], 0) == 0
+                  and (it.get("spec") or {}).get("selector"))
+    L += ["", "Services with no ready endpoint: " + (", ".join(none) or "none"), "", "Recent events (newest last):"]
+    for e in sorted(sc["events"], key=lambda e: e.get("lastTimestamp") or e.get("eventTime") or "")[-MAX_EVENTS:]:
+        io_ = e.get("involvedObject") or {}
+        L.append(f"  {e.get('type')} {e.get('reason')} {io_.get('kind')}/{io_.get('name')} x{e.get('count') or 1}: "
+                 f"{(e.get('message') or '')[:MAX_LINE]}")
+    L += ["", f"Container logs (last {MAX_LOG_LINES} lines each):"]
+    for k, txt in sorted(sc["logs"].items()):
+        lines = [l[:MAX_LINE] for l in (txt or "").splitlines() if l.strip()][-MAX_LOG_LINES:]
+        if lines:
+            L.append(f"  [{k}]")
+            L += [f"    {l}" for l in lines]
+    return "\n".join(L)
+
+
+def user_prompt(view: str) -> str:
+    return (view + "\n\nFor each deadline H (seconds after the alert), choose one of: " + ", ".join(CHOICES) +
+            ". act_T means run the runbook action at T seconds, only if the service has not recovered by then; "
+            "act_60 means now; never means do not run it.\n"
+            'Answer as JSON: {"135": choice, "240": choice, "480": choice, "reason": "one or two sentences"}')
+
+
+SCHEMA = {"type": "object", "properties": {**{str(h): {"type": "string", "enum": CHOICES} for h in HS},
+                                           "reason": {"type": "string"}},
+          "required": [str(h) for h in HS] + ["reason"]}
+
+
+def parse(text: str) -> tuple[dict, bool]:
+    """Model text -> ({"135": t or None, ...}, valid). Invalid answers fall back to acting at 60 s."""
+    t = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    m = re.search(r"\{.*\}", t, flags=re.S)
+    try:
+        obj = json.loads(m.group(0)) if m else None
+        out = {}
+        for h in HS:
+            c = str(obj[str(h)]).strip().lower()
+            if c not in CHOICES:
+                raise ValueError(c)
+            out[str(h)] = None if c == "never" else int(c.split("_")[1])
+        return out, True
+    except Exception:
+        return {str(h): FALLBACK for h in HS}, False
+
+
+def gpu_temp() -> int | None:
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10).stdout
+        return int(out.strip().splitlines()[0])
+    except Exception:
+        return None
+
+
+def wait_cool(max_temp: int, resume_temp: int, log=print) -> int | None:
+    t = gpu_temp()
+    if t is not None and t >= max_temp:
+        log(f"GPU at {t} C: waiting to cool to {resume_temp} C")
+        while t is not None and t > resume_temp:
+            time.sleep(15)
+            t = gpu_temp()
+    return t
+
+
+def call(url: str, model: str, system: str, user: str, think: bool | None, num_ctx: int, timeout: int) -> dict:
+    body = {"model": model, "stream": False, "format": SCHEMA,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "options": {"temperature": 0, "seed": SEED, "num_ctx": num_ctx}}
+    if think is not None:
+        body["think"] = think
+    req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read())
+
+
+def episodes(folder: Path):
+    sums = dict(reversed(l.split()) for l in (folder / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines() if l.strip())
+    for name, digest in sorted(sums.items()):
+        raw = (folder / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise SystemExit(f"checksum mismatch: {name}")
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        for n in sorted(z.namelist()):
+            base = n.rsplit("/", 1)[-1]
+            if base.startswith("s") and "-" in base and base.endswith(".json") and not base.startswith("session"):
+                r = json.loads(z.read(n).decode("utf-8"))
+                if r.get("role") == "study" and r.get("valid") and (r.get("snapshot") or {}).get("items"):
+                    yield r
+
+
+def run(a) -> int:
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if out.exists():
+        done = {json.loads(l)["episode_id"] for l in out.read_text(encoding="utf-8").splitlines() if l.strip()}
+    n = 0
+    for r in episodes(Path(a.folder)):
+        if r["episode_id"] in done:
+            continue
+        if a.limit and n >= a.limit:
+            break
+        view = render(r)
+        if leaks({"objects": [], "events": [], "logs": {"view": view}}):
+            raise SystemExit(f"leak in the view of {r['episode_id']}: stopping")
+        prompt = user_prompt(view)
+        t_before = wait_cool(a.max_temp, a.resume_temp)
+        t0 = time.time()
+        try:
+            resp = call(a.url, a.model, SYSTEM, prompt, a.think, a.num_ctx, a.timeout)
+            text, err = (resp.get("message") or {}).get("content", ""), None
+        except Exception as e:                    # recorded, not retried: the episode counts as invalid
+            resp, text, err = {}, "", f"{type(e).__name__}: {e}"
+        choice, valid = parse(text)
+        truncated = (resp.get("prompt_eval_count") or 0) >= a.num_ctx - 256   # Ollama cuts long prompts silently
+        if truncated:
+            choice, valid = {str(h): FALLBACK for h in HS}, False
+        rec = {"episode_id": r["episode_id"], "model": a.model, "valid": valid, "choice": choice, "error": err,
+               "truncated": truncated,
+               "response": text, "seconds": round(time.time() - t0, 2), "gpu_temp_before": t_before,
+               "gpu_temp_after": gpu_temp(), "prompt_tokens": resp.get("prompt_eval_count"),
+               "output_tokens": resp.get("eval_count"), "prompt_chars": len(prompt),
+               "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + prompt).encode()).hexdigest(), "seed": SEED,
+               "num_ctx": a.num_ctx, "think": a.think}
+        with out.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+        n += 1
+        print(f"{r['episode_id']} {a.model} valid={valid} {rec['seconds']} s, prompt {rec['prompt_tokens']} tokens, "
+              f"GPU {t_before}->{rec['gpu_temp_after']} C: {choice}", flush=True)
+        time.sleep(a.pause)
+    return 0
+
+
+def export(paths: list) -> dict:
+    """agents.json for testbed/p2_analyze.py: one policy per model, keyed by model name."""
+    out = {}
+    for p in paths:
+        for l in Path(p).read_text(encoding="utf-8").splitlines():
+            if l.strip():
+                rec = json.loads(l)
+                out.setdefault(rec["model"], {})[rec["episode_id"]] = rec["choice"]
+    return out
+
+
+def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows consoles default to cp1252
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("folder")
+    r.add_argument("--model", required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--url", default="http://localhost:11434")
+    r.add_argument("--limit", type=int, default=0)
+    r.add_argument("--pause", type=float, default=5.0)
+    r.add_argument("--max-temp", type=int, default=80)
+    r.add_argument("--resume-temp", type=int, default=70)
+    r.add_argument("--num-ctx", type=int, default=6144)
+    r.add_argument("--timeout", type=int, default=600)
+    r.add_argument("--think", choices=["true", "false"], default=None)
+    v = sub.add_parser("view")
+    v.add_argument("folder")
+    v.add_argument("--limit", type=int, default=1)
+    e = sub.add_parser("export")
+    e.add_argument("paths", nargs="+")
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        a.think = None if a.think is None else a.think == "true"
+        return run(a)
+    if a.cmd == "view":
+        for i, rr in enumerate(episodes(Path(a.folder))):
+            if i >= a.limit:
+                break
+            print(f"===== {rr['episode_id']}\n" + SYSTEM + "\n\n" + user_prompt(render(rr)))
+        return 0
+    print(json.dumps(export(a.paths), indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
