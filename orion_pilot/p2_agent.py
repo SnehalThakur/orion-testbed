@@ -159,6 +159,18 @@ def wait_cool(max_temp: int, resume_temp: int, log=print) -> int | None:
     return t
 
 
+def host_cpu() -> str:
+    """CPU model of the machine that ran the call (answers can differ between CPU types)."""
+    try:
+        for line in open("/proc/cpuinfo", encoding="utf-8"):
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    import platform
+    return platform.processor() or platform.machine()
+
+
 def call(url: str, model: str, system: str, user: str, think: bool | None, num_ctx: int, timeout: int,
          fresh: bool = True, num_thread: int | None = None) -> dict:
     """One chat call. fresh: unload the model afterwards (keep_alive 0), so no prompt cache carries over and
@@ -222,10 +234,13 @@ def run(a) -> int:
             resp, text, err = {}, "", f"{type(e).__name__}: {e}"
         choice, valid = parse(text)
         truncated = (resp.get("prompt_eval_count") or 0) >= a.num_ctx - 256   # Ollama cuts long prompts silently
-        if truncated:
+        # prompt + output past the context window: the server shifts the context and the prompt is partly lost
+        overflow = (resp.get("prompt_eval_count") or 0) + (resp.get("eval_count") or 0) >= a.num_ctx - 32
+        if truncated or overflow:
             choice, valid = {str(h): FALLBACK for h in HS}, False
         rec = {"episode_id": r["episode_id"], "model": a.model, "valid": valid, "choice": choice, "error": err,
-               "truncated": truncated,
+               "truncated": truncated, "overflow": overflow, "cpu": host_cpu(),
+               "thinking": (resp.get("message") or {}).get("thinking"),
                "response": text, "seconds": round(time.time() - t0, 2), "gpu_temp_before": t_before,
                "gpu_temp_after": gpu_temp(), "prompt_tokens": resp.get("prompt_eval_count"),
                "output_tokens": resp.get("eval_count"), "prompt_chars": len(prompt),

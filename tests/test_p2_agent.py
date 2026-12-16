@@ -70,7 +70,8 @@ def test_run_resume_and_export_against_a_fake_server(tmp_path):
     assert G.main(args) == 0 and G.main(args) == 0                       # second run resumes: 3 more, no repeats
     recs = [json.loads(l) for l in out.read_text().splitlines()]
     assert len(recs) == 6 and len({r["episode_id"] for r in recs}) == 6
-    assert all(r["valid"] and not r["truncated"] and r["choice"] == {"135": 60, "240": 120, "480": None} for r in recs)
+    assert all(r["valid"] and not r["truncated"] and not r["overflow"] and r["cpu"]
+               and r["choice"] == {"135": 60, "240": 120, "480": None} for r in recs)
     body = Fake.calls[0]
     assert body["options"] == {"temperature": 0, "seed": G.SEED, "num_ctx": 6144} and body["format"] == G.SCHEMA
     assert "think" not in body and body["keep_alive"] == 0           # every call from scratch: no prompt cache
@@ -115,4 +116,29 @@ def test_cpu_workflow_pins_the_laptop_setup():
     assert w["env"]["OLLAMA_VERSION"] == "0.40.22"                 # the version on the laptop, 15 Dec 2026
     assert "python3 -m orion_pilot.p2_agent run" in text and '--zip "$ARCHIVE"' in text
     assert w["jobs"]["agents"]["timeout-minutes"] <= 360
-    assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check", "num_thread"]
+    assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check", "num_thread",
+                                                                  "num_ctx"]
+
+
+class Long(Fake):
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        ans = {"135": "act_60", "240": "act_120", "480": "never", "reason": "x"}
+        out = json.dumps({"message": {"content": json.dumps(ans), "thinking": "long reasoning"},
+                          "prompt_eval_count": 3100, "eval_count": 5500}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(out)
+
+
+@stored
+def test_answer_past_the_context_window_is_invalid(tmp_path):
+    """Seen on a runner (16 Dec): qwen3:8b wrote 5,508 tokens after a 3,103-token prompt with a 6,144 window."""
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Long)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    out = tmp_path / "c.jsonl"
+    G.main(["run", str(ROOT / "runs_t4b"), "--model", "fake:1b", "--out", str(out), "--pause", "0", "--limit", "1",
+            "--url", f"http://127.0.0.1:{srv.server_port}"])
+    (rec,) = [json.loads(l) for l in out.read_text().splitlines()]
+    assert rec["overflow"] and not rec["valid"] and rec["choice"] == {"135": 60, "240": 60, "480": 60}
+    assert rec["thinking"] == "long reasoning"
+    srv.shutdown()

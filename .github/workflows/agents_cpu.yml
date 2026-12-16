@@ -18,7 +18,7 @@ on:
         description: "Ollama model tag"
         default: "qwen2.5:7b"
       think:
-        description: "none, or false to turn a thinking model's reasoning off"
+        description: "none, true (record a thinking model's reasoning) or false (ask it not to think)"
         default: "none"
       limit:
         description: "Episodes per archive (0 = all)"
@@ -28,7 +28,10 @@ on:
         default: "true"
       num_thread:
         description: "CPU threads for the model (empty = Ollama default)"
-        default: ""
+        default: "4"
+      num_ctx:
+        description: "Context window in tokens (prompt + answer; a thinking model needs more)"
+        default: "6144"
 
 permissions:
   contents: read
@@ -99,10 +102,13 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           REPEAT: ${{ inputs.repeat_check }}
           NT: ${{ inputs.num_thread }}
+          CTX: ${{ inputs.num_ctx }}
         run: |
           tag=$(echo "$MODEL" | tr ':/' '__')
           extra=""; [ "$THINK" = "false" ] && extra="--think false"
           [ -n "$NT" ] && extra="$extra --num-thread $NT"
+          extra="$extra --num-ctx $CTX"
+          [ "$THINK" = "true" ] && extra="$extra --think true"
           python3 -m orion_pilot.p2_agent run "$FOLDER" --zip "$ARCHIVE" --model "$MODEL" $extra \
             --out "out/${tag}__${ARCHIVE%.zip}.jsonl" --limit "$LIMIT" --pause 0 --timeout 1800
           if [ "$REPEAT" = "true" ]; then
