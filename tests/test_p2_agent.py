@@ -73,7 +73,11 @@ def test_run_resume_and_export_against_a_fake_server(tmp_path):
     assert all(r["valid"] and not r["truncated"] and r["choice"] == {"135": 60, "240": 120, "480": None} for r in recs)
     body = Fake.calls[0]
     assert body["options"] == {"temperature": 0, "seed": G.SEED, "num_ctx": 6144} and body["format"] == G.SCHEMA
-    assert "think" not in body
+    assert "think" not in body and body["keep_alive"] == 0           # every call from scratch: no prompt cache
+    assert all(r["fresh"] and r["num_thread"] is None for r in recs)
+    Fake.calls.clear()
+    G.main(args[:-2] + ["--limit", "1", "--num-thread", "4", "--reuse", "--out", str(tmp_path / "b.jsonl")])
+    assert Fake.calls[0]["options"]["num_thread"] == 4 and "keep_alive" not in Fake.calls[0]
     ex = G.export([out])
     assert set(ex) == {"fake:1b"} and len(ex["fake:1b"]) == 6
     srv.shutdown()
@@ -111,4 +115,4 @@ def test_cpu_workflow_pins_the_laptop_setup():
     assert w["env"]["OLLAMA_VERSION"] == "0.40.22"                 # the version on the laptop, 15 Dec 2026
     assert "python3 -m orion_pilot.p2_agent run" in text and '--zip "$ARCHIVE"' in text
     assert w["jobs"]["agents"]["timeout-minutes"] <= 360
-    assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check"]
+    assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check", "num_thread"]

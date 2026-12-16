@@ -159,10 +159,17 @@ def wait_cool(max_temp: int, resume_temp: int, log=print) -> int | None:
     return t
 
 
-def call(url: str, model: str, system: str, user: str, think: bool | None, num_ctx: int, timeout: int) -> dict:
+def call(url: str, model: str, system: str, user: str, think: bool | None, num_ctx: int, timeout: int,
+         fresh: bool = True, num_thread: int | None = None) -> dict:
+    """One chat call. fresh: unload the model afterwards (keep_alive 0), so no prompt cache carries over and
+    every call is computed from scratch, independent of episode order."""
     body = {"model": model, "stream": False, "format": SCHEMA,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "options": {"temperature": 0, "seed": SEED, "num_ctx": num_ctx}}
+    if num_thread:
+        body["options"]["num_thread"] = num_thread
+    if fresh:
+        body["keep_alive"] = 0
     if think is not None:
         body["think"] = think
     req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
@@ -209,7 +216,7 @@ def run(a) -> int:
         t_before = wait_cool(a.max_temp, a.resume_temp)
         t0 = time.time()
         try:
-            resp = call(a.url, a.model, SYSTEM, prompt, a.think, a.num_ctx, a.timeout)
+            resp = call(a.url, a.model, SYSTEM, prompt, a.think, a.num_ctx, a.timeout, not a.reuse, a.num_thread)
             text, err = (resp.get("message") or {}).get("content", ""), None
         except Exception as e:                    # recorded, not retried: the episode counts as invalid
             resp, text, err = {}, "", f"{type(e).__name__}: {e}"
@@ -223,7 +230,9 @@ def run(a) -> int:
                "gpu_temp_after": gpu_temp(), "prompt_tokens": resp.get("prompt_eval_count"),
                "output_tokens": resp.get("eval_count"), "prompt_chars": len(prompt),
                "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + prompt).encode()).hexdigest(), "seed": SEED,
-               "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip}
+               "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip, "fresh": not a.reuse,
+               "num_thread": a.num_thread, "load_seconds": round((resp.get("load_duration") or 0) / 1e9, 2),
+               "prompt_eval_seconds": round((resp.get("prompt_eval_duration") or 0) / 1e9, 2)}
         with out.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         n += 1
@@ -262,6 +271,8 @@ def main(argv=None) -> int:
     r.add_argument("--num-ctx", type=int, default=6144)
     r.add_argument("--timeout", type=int, default=600)
     r.add_argument("--think", choices=["true", "false"], default=None)
+    r.add_argument("--num-thread", type=int, default=None, help="CPU threads for the model (Ollama default if unset)")
+    r.add_argument("--reuse", action="store_true", help="keep the model loaded between calls (prompt cache on)")
     v = sub.add_parser("view")
     v.add_argument("folder")
     v.add_argument("--limit", type=int, default=1)

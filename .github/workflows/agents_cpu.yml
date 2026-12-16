@@ -2,6 +2,7 @@
 # Same harness as on the laptop (orion_pilot/p2_agent.py), pinned Ollama version, model digest recorded.
 # Started by hand only (Actions tab -> "LLM agents (CPU)" -> Run workflow). Nothing runs on push.
 # A test run: folder runs_t4b, one archive, limit 3, repeat_check true (the first 3 episodes run twice; answers must match).
+# Every call unloads the model afterwards (keep_alive 0): no prompt cache, so each answer is computed from scratch.
 name: LLM agents (CPU)
 
 on:
@@ -25,6 +26,9 @@ on:
       repeat_check:
         description: "Run the first 3 episodes a second time and compare the answers"
         default: "true"
+      num_thread:
+        description: "CPU threads for the model (empty = Ollama default)"
+        default: ""
 
 permissions:
   contents: read
@@ -94,9 +98,11 @@ jobs:
           THINK: ${{ inputs.think }}
           LIMIT: ${{ inputs.limit }}
           REPEAT: ${{ inputs.repeat_check }}
+          NT: ${{ inputs.num_thread }}
         run: |
           tag=$(echo "$MODEL" | tr ':/' '__')
           extra=""; [ "$THINK" = "false" ] && extra="--think false"
+          [ -n "$NT" ] && extra="$extra --num-thread $NT"
           python3 -m orion_pilot.p2_agent run "$FOLDER" --zip "$ARCHIVE" --model "$MODEL" $extra \
             --out "out/${tag}__${ARCHIVE%.zip}.jsonl" --limit "$LIMIT" --pause 0 --timeout 1800
           if [ "$REPEAT" = "true" ]; then
