@@ -95,11 +95,12 @@ def fit_params(rows: dict, w: np.ndarray | None = None) -> tuple:
     return muL, sdL, mulR, sdlR, pe, dly, sdd
 
 
-def choose(Pb, Rb, P0, R0, kappa, q=0.95, allowed=None):
+def choose(Pb, Rb, P0, R0, kappa, q=0.95, allowed=None, return_ok=False):
     """Latest-action rule: among arms whose bootstrap q-quantile of the loss p(60)-p(a) is <= kappa,
     take the one with the lowest estimated action rate (ties: the earlier arm). Returns arm index per H.
-    allowed: optional boolean mask of arms that may be chosen (arms with data); acting at 60 s always may."""
-    out = []
+    allowed: optional boolean mask of arms that may be chosen (arms with data); acting at 60 s always may.
+    return_ok: also return the safe set, a boolean mask per H (the arms the evidence allows)."""
+    out, oks = [], []
     for j in range(len(HS)):
         loss = Pb[:, 0, j][:, None] - Pb[:, :, j]
         ok = np.quantile(loss, q, axis=0) <= kappa
@@ -108,7 +109,8 @@ def choose(Pb, Rb, P0, R0, kappa, q=0.95, allowed=None):
         ok[0] = True
         cand = [i for i in range(len(ARMS)) if ok[i]]
         out.append(min(cand, key=lambda i: (round(R0[i], 6), i)))
-    return out
+        oks.append(ok.copy())
+    return (out, np.array(oks)) if return_ok else out
 
 
 def model_pd(params, d):

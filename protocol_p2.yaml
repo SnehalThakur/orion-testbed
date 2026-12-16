@@ -104,6 +104,8 @@ outcomes:                                 # computed after all sessions from the
   secondary: "recovery start in seconds (time to recovery), reported beside attainment"
   analysis: "testbed/p2_analyze.py with orion_pilot/p2_policy.py and orion_pilot/p2_scrub.py, frozen with this file (seed 20261216, 5 folds of sessions, gate bootstrap 500, evaluation bootstrap 2000, kappa 0.02, delta 0.05). Doubly robust scores with the known propensity 1/8; Hajek as sensitivity. Plan sections 19 to 22."
   policy_input: "the symptom from the scrubbed snapshot (pods not Ready) and the deadline; never the fault type or the drawn duration"
+  llm_agents: "zero-shot rivals through orion_pilot/p2_agent.py on GitHub-hosted CPU runners (.github/workflows/agents_cpu.yml, Ollama 0.40.22): qwen2.5:7b; nemotron-3-nano:4b; qwen3:8b with thinking on; deepseek-r1:8b with thinking on (Sonu, 16 Dec 2026). Per-model settings (threads, context, think) are fixed here after the CPU test runs, before the freeze. Invalid, truncated or overflowing answers count as acting at 60 s and are reported."
+  guarded_agents: "secondary integration test, one per agent (<name>+guard): the agent's choice where the gate's evidence counts it safe, else the gate's choice; compared with the raw agent on attainment and actions. Not a confirmatory claim."
 
 runs:
   PFL:

@@ -69,6 +69,22 @@ def test_an_agent_that_always_acts_at_60_scores_like_A60(A, sim):
     agent = {e: {"135": 60, "240": 60, "480": 60} for e in T["episode_id"]}
     r = A.analyze(T, b_gate=60, b_eval=100, agents={"agent60": agent})
     assert r["policies"]["agent60"] == r["policies"]["A60"]
+    assert r["policies"]["agent60+guard"] == r["policies"]["agent60"]      # acting at 60 s is always safe
+
+
+def test_guard_replaces_only_unsafe_choices(A, sim):
+    """An agent that never acts: the guard keeps 'never' where the evidence allows it (the useless restart)
+    and replaces it with the gate's choice where waiting forever would lose the deadline."""
+    T, _, _ = sim
+    agent = {e: {"135": None, "240": None, "480": None} for e in T["episode_id"]}
+    r = A.analyze(T, b_gate=150, b_eval=200, agents={"nev": agent})
+    raw, g, gd = (r["policies"][k] for k in ("nev", "G", "nev+guard"))
+    assert raw == r["policies"]["N"]
+    for j in range(3):
+        assert gd["attainment_dr"][j] >= raw["attainment_dr"][j] + 0.1       # unsafe waiting is corrected
+        assert abs(gd["attainment_dr"][j] - g["attainment_dr"][j]) < 0.03
+        assert gd["actions_dr"][j] <= g["actions_dr"][j] + 1e-9             # no more actions than the gate
+    assert r["rq3"]["dr"]["nev+guard_vs_nev"]["dY"][0] > 0.1
 
 
 def test_loader_reads_main_study_fields(A, tmp_path):

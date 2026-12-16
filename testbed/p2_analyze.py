@@ -10,7 +10,9 @@ shown to a policy), as covariates of the doubly robust estimator only.
 
   Policies   G (gate), W (best fixed waiting time), A60 (always act at 60 s), N (never act), and any agent
              whose choices are given in --agents: {name: {episode_id: {"135": t, "240": t, "480": t}}},
-             t one of 60, 120, ..., 420 or null (never).
+             t one of 60, 120, ..., 420 or null (never). For each agent also "<name>+guard" (secondary,
+             integration test): the agent's choice where the gate's evidence counts it safe (its bootstrap
+             95% bound on the loss against acting at 60 s is at most KAPPA), else the gate's choice.
   Fitting    5 folds of sessions; G and W are fitted on 4 folds and applied to the 5th (cross-fitting).
   Scoring    doubly robust with the known propensity 1/8 and a per-type outcome model fitted on the
              other folds; session bootstrap (B_EVAL). Hajek (model-free) as the sensitivity analysis.
@@ -150,6 +152,8 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     syms = sorted(set(T["symptom"]))
     sym = np.array([syms.index(s) for s in T["symptom"]])
     choiceG = np.zeros((K, len(syms), len(HS)), int)
+    okG = np.zeros((K, len(syms), len(HS), NA), bool)
+    okG[:, :, :, 0] = True                              # acting at 60 s is always allowed
     choiceW = np.zeros((K, len(HS)), int)
     boundG = np.full((K, len(syms), len(HS)), np.nan)
     mY = np.zeros((n, NA, len(HS)))
@@ -164,12 +168,12 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
             idx = np.where(tr & (sym == k))[0]
             te = np.where((~tr) & (sym == k))[0]
             if len(idx) == 0:
-                choiceG[f, k] = 0                       # symptom never seen in training: act at 60 s
+                choiceG[f, k] = 0                       # symptom never seen in training: act at 60 s (only 60 s safe)
                 continue
             w = cnt[:, np.searchsorted(tr_s, sidx[idx])]
             Pb, _ = model_p(*fit_params(_rows(T, idx), w))
             P0, R0 = model_p(*fit_params(_rows(T, idx)))
-            choiceG[f, k] = choose(Pb, None, P0[0], R0[0], KAPPA, allowed=present)   # only arms with data
+            choiceG[f, k], okG[f, k] = choose(Pb, None, P0[0], R0[0], KAPPA, allowed=present, return_ok=True)
             for j in range(len(HS)):
                 i = choiceG[f, k, j]
                 boundG[f, k, j] = float(np.quantile(Pb[:, 0, j] - Pb[:, i, j], 0.95)) if i else 0.0
@@ -194,6 +198,8 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     for name, ch in (agents or {}).items():
         pol[name] = np.array([[arm_index[NEVER if ch[e][str(h)] is None else float(ch[e][str(h)])] for h in HS]
                               for e in T["episode_id"]], int)
+        safe = okG[fold[:, None], sym[:, None], np.arange(len(HS))[None, :], pol[name]]
+        pol[name + "+guard"] = np.where(safe, pol[name], choiceG[fold, sym, :])
     rows_, hcol = np.arange(n)[:, None], np.arange(len(HS))[None, :]
     ACT = T["acted"].astype(float)[:, None] * np.ones((1, len(HS)))
     cY, cA, mt = {}, {}, {}
@@ -247,6 +253,7 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     rq3 = {}
     for kind in ("dr", "hajek"):
         rq3[kind] = {f"G_vs_{r}": comp("G", r, kind) for r in pol if r != "G" and r != "N"}
+        rq3[kind].update({f"{r}_vs_{r[:-6]}": comp(r, r[:-6], kind) for r in pol if r.endswith("+guard")})
     claims = {f"G_vs_{r}@{h}": rq3["dr"][f"G_vs_{r}"]["p_claim"][j] for r in ("A60", "W") for j, h in enumerate(HS)}
     rq3["holm"] = _holm(claims)
     rq3["joint_all_six"] = bool(all(p <= ALPHA / 2 for p in claims.values()))
