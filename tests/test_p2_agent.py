@@ -117,7 +117,7 @@ def test_cpu_workflow_pins_the_laptop_setup():
     assert "python3 -m orion_pilot.p2_agent run" in text and '--zip "$ARCHIVE"' in text
     assert w["jobs"]["agents"]["timeout-minutes"] <= 360
     assert list(w[True]["workflow_dispatch"]["inputs"]) == ["folder", "archives", "model", "think", "limit", "repeat_check", "num_thread",
-                                                                  "num_ctx"]
+                                                                  "num_ctx", "parts"]
 
 
 class Long(Fake):
@@ -141,4 +141,23 @@ def test_answer_past_the_context_window_is_invalid(tmp_path):
     (rec,) = [json.loads(l) for l in out.read_text().splitlines()]
     assert rec["overflow"] and not rec["valid"] and rec["choice"] == {"135": 60, "240": 60, "480": 60}
     assert rec["thinking"] == "long reasoning"
+    srv.shutdown()
+
+
+@stored
+def test_parts_split_an_archive_without_overlap(tmp_path):
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    first = sorted(l.split()[-1] for l in (ROOT / "runs_t4b" / "SHA256SUMS.txt").read_text().splitlines() if l.strip())[0]
+    all_ids = [r["episode_id"] for r in G.episodes(ROOT / "runs_t4b", first)]
+    got = []
+    for k in (1, 2, 3):
+        out = tmp_path / f"p{k}.jsonl"
+        G.main(["run", str(ROOT / "runs_t4b"), "--zip", first, "--part", f"{k}/3", "--model", "fake:1b", "--out", str(out),
+                "--pause", "0", "--url", f"http://127.0.0.1:{srv.server_port}"])
+        got.append([json.loads(l)["episode_id"] for l in out.read_text().splitlines()])
+    assert sorted(sum(got, [])) == sorted(all_ids) and all(got)
+    assert not set(got[0]) & set(got[1]) and not set(got[1]) & set(got[2])
+    with pytest.raises(SystemExit):
+        G.main(["run", str(ROOT / "runs_t4b"), "--part", "4/3", "--model", "x", "--out", str(tmp_path / "x.jsonl")])
     srv.shutdown()

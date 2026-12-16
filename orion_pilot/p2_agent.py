@@ -216,7 +216,12 @@ def run(a) -> int:
     if out.exists():
         done = {json.loads(l)["episode_id"] for l in out.read_text(encoding="utf-8").splitlines() if l.strip()}
     n = 0
-    for r in episodes(Path(a.folder), a.zip):
+    k, of = (int(x) for x in a.part.split("/"))
+    if not 1 <= k <= of:
+        raise SystemExit(f"--part {a.part}: expected k/n with 1 <= k <= n")
+    for i, r in enumerate(episodes(Path(a.folder), a.zip)):
+        if i % of != k - 1:                      # this job's share of the archive (episode order is fixed)
+            continue
         if r["episode_id"] in done:
             continue
         if a.limit and n >= a.limit:
@@ -245,7 +250,7 @@ def run(a) -> int:
                "gpu_temp_after": gpu_temp(), "prompt_tokens": resp.get("prompt_eval_count"),
                "output_tokens": resp.get("eval_count"), "prompt_chars": len(prompt),
                "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + prompt).encode()).hexdigest(), "seed": SEED,
-               "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip, "fresh": not a.reuse,
+               "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip, "part": a.part, "fresh": not a.reuse,
                "num_thread": a.num_thread, "load_seconds": round((resp.get("load_duration") or 0) / 1e9, 2),
                "prompt_eval_seconds": round((resp.get("prompt_eval_duration") or 0) / 1e9, 2)}
         with out.open("a", encoding="utf-8") as f:
@@ -280,6 +285,7 @@ def main(argv=None) -> int:
     r.add_argument("--url", default="http://localhost:11434")
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--zip", default=None, help="only this archive (a name listed in SHA256SUMS.txt)")
+    r.add_argument("--part", default="1/1", help="k/n: only every n-th episode, starting with the k-th")
     r.add_argument("--pause", type=float, default=5.0)
     r.add_argument("--max-temp", type=int, default=80)
     r.add_argument("--resume-temp", type=int, default=70)
