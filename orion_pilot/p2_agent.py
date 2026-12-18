@@ -171,6 +171,26 @@ def host_cpu() -> str:
     return platform.processor() or platform.machine()
 
 
+def server_info(url: str, model: str, timeout: int = 20) -> dict:
+    """Ollama version and the exact model digest, recorded with every answer so a rerun can check it used the
+    same weights. Failures are recorded as None, never raised."""
+    info = {"ollama_version": None, "model_digest": None}
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/version", timeout=timeout) as resp:
+            info["ollama_version"] = json.loads(resp.read()).get("version")
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/tags", timeout=timeout) as resp:
+            for m in json.loads(resp.read()).get("models") or []:
+                if m.get("name") == model or m.get("model") == model:
+                    info["model_digest"] = m.get("digest")
+                    break
+    except Exception:
+        pass
+    return info
+
+
 def call(url: str, model: str, system: str, user: str, think: bool | None, num_ctx: int, timeout: int,
          fresh: bool = True, num_thread: int | None = None) -> dict:
     """One chat call. fresh: unload the model afterwards (keep_alive 0), so no prompt cache carries over and
@@ -219,6 +239,7 @@ def run(a) -> int:
     k, of = (int(x) for x in a.part.split("/"))
     if not 1 <= k <= of:
         raise SystemExit(f"--part {a.part}: expected k/n with 1 <= k <= n")
+    info = server_info(a.url, a.model)
     for i, r in enumerate(episodes(Path(a.folder), a.zip)):
         if i % of != k - 1:                      # this job's share of the archive (episode order is fixed)
             continue
@@ -252,7 +273,7 @@ def run(a) -> int:
                "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + prompt).encode()).hexdigest(), "seed": SEED,
                "num_ctx": a.num_ctx, "think": a.think, "archive": a.zip, "part": a.part, "fresh": not a.reuse,
                "num_thread": a.num_thread, "load_seconds": round((resp.get("load_duration") or 0) / 1e9, 2),
-               "prompt_eval_seconds": round((resp.get("prompt_eval_duration") or 0) / 1e9, 2)}
+               "prompt_eval_seconds": round((resp.get("prompt_eval_duration") or 0) / 1e9, 2), **info}
         with out.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         n += 1

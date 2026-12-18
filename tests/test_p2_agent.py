@@ -56,6 +56,16 @@ class Fake(http.server.BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
         self.wfile.write(out)
 
+    def do_GET(self):
+        if self.path == "/api/version":
+            out = {"version": "0.0.test"}
+        elif self.path == "/api/tags":
+            out = {"models": [{"name": "fake:1b", "model": "fake:1b", "digest": "abc123"}]}
+        else:
+            self.send_response(404); self.end_headers(); return
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps(out).encode())
+
     def log_message(self, *a):
         pass
 
@@ -76,6 +86,7 @@ def test_run_resume_and_export_against_a_fake_server(tmp_path):
     assert body["options"] == {"temperature": 0, "seed": G.SEED, "num_ctx": 6144} and body["format"] == G.SCHEMA
     assert "think" not in body and body["keep_alive"] == 0           # every call from scratch: no prompt cache
     assert all(r["fresh"] and r["num_thread"] is None for r in recs)
+    assert all(r["ollama_version"] == "0.0.test" and r["model_digest"] == "abc123" for r in recs)   # weights recorded
     Fake.calls.clear()
     G.main(args[:-2] + ["--limit", "1", "--num-thread", "4", "--reuse", "--out", str(tmp_path / "b.jsonl")])
     assert Fake.calls[0]["options"]["num_thread"] == 4 and "keep_alive" not in Fake.calls[0]
@@ -161,3 +172,7 @@ def test_parts_split_an_archive_without_overlap(tmp_path):
     with pytest.raises(SystemExit):
         G.main(["run", str(ROOT / "runs_t4b"), "--part", "4/3", "--model", "x", "--out", str(tmp_path / "x.jsonl")])
     srv.shutdown()
+
+
+def test_server_info_never_raises():
+    assert G.server_info("http://127.0.0.1:9", "x", timeout=1) == {"ollama_version": None, "model_digest": None}

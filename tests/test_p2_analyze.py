@@ -41,7 +41,9 @@ def test_t4b_files_load_and_analyse(A):
     assert r["arms_present"] == [60, None]
     db = r["choice_G"]["not_ready:balancereader,transactionhistory"]
     assert sum(row == [None, None, None] for row in db) >= 4          # the useless restart is skipped
-    assert all(row == [60, 60, 60] for row in r["choice_G"]["not_ready:ledgerwriter"])
+    # every pilot fault lasted 300 s, so the history-informed gate learns that all recover by 480 s without action
+    assert all(row == [60, 60, None] for row in r["choice_G"]["not_ready:ledgerwriter"])
+    assert r["primary_gate"] == "hist" and set(r["choice_other_gates"]) == {"obs", "design"}
     assert r["rq1"]["by_type"]["NPF"]["label"][:2] == ["helps", "helps"]
     assert json.dumps(r, sort_keys=True, default=float) == json.dumps(A.analyze(T, b_gate=100, b_eval=300),
                                                                       sort_keys=True, default=float)
@@ -109,3 +111,37 @@ def test_loader_reads_main_study_fields(A, tmp_path):
     assert row["bad_rounds_after_action"] == sum(1 for s in range(0, 600, 3) if t <= s < t + 120 and 200 <= s <= 260)
     T = A.table([row])
     assert T["ai"][0] == 2 and T["Y"].tolist() == [[0.0, 0.0, 1.0]]
+
+
+def test_new_rows_and_descriptive_outputs(sim):
+    T, r, P = sim
+    assert {"G", "W", "A60", "N", "E", "G_obs", "G_design"} <= set(r["policies"])
+    assert set(r["rq3"]["holm"]) == {f"G_vs_{x}@{h}" for x in ("A60", "W") for h in (135, 240, 480)}  # claim unchanged
+    assert all(v == [0.0, 0.0, 0.0] for v in [r["actions_by_type"]["G"]["DBF"]])   # the useless restart is never made
+    assert all(v == 1.0 for v in r["actions_by_type"]["A60"]["PFL"])
+    cur = r["deadline_curve"]
+    assert cur["H_grid"][0] == 60 and cur["H_grid"][-1] == 600
+    for t, row in cur["by_type"].items():
+        for arm, ys in row.items():
+            assert all(0 <= y <= 1 for y in ys) and all(b >= a - 1e-12 for a, b in zip(ys, ys[1:]))
+    assert abs(r["transport_ess"] - r["n_episodes"]) < 1e-6           # no transport: every weight is 1
+
+
+def test_transport_weights(A):
+    d = np.array([100.0, 200.0, 300.0, 400.0, 500.0])
+    w, out = A.transport_weights(d, [90, 510], [1.0])                  # the design itself: weights all 1
+    assert np.allclose(w, 1.0) and abs(out) < 1e-12
+    w, out = A.transport_weights(d, [90, 300, 510], [1.0, 0.0])        # target only short faults
+    assert np.allclose(w[d >= 300], 0.0) and w[d < 300].mean() > 1 and abs(w.mean() - 1) < 1e-12
+    w, out = A.transport_weights(d, [0, 90, 510], [0.5, 0.5])          # half the target below the study's range
+    assert abs(out - 0.5) < 1e-12 and np.allclose(w, 1.0)
+    with pytest.raises(ValueError):
+        A.transport_weights(d, [600, 900], [1.0])
+
+
+def test_transport_changes_only_through_weights(A, sim):
+    T, r, P = sim
+    w, _ = A.transport_weights(T["d"], [90, 510], [1.0])
+    r2 = A.analyze(T, b_gate=150, b_eval=400, dweight=w)
+    assert r2["choice_G"] == r["choice_G"] and np.allclose(r2["policies"]["G"]["attainment_dr"],
+                                                             r["policies"]["G"]["attainment_dr"])

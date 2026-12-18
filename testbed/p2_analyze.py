@@ -39,9 +39,12 @@ from pathlib import Path
 
 import numpy as np
 
+H_GRID = np.arange(60, 601, 30)       # descriptive deadline curve only; the tested deadlines stay HS
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from orion_pilot.p2_policy import ARMS, HS, NEVER, choose, fit_params, model_p, model_pd  # noqa: E402
+from orion_pilot.p2_policy import (ARMS, D_HI, D_LO, HS, NEVER, choose, fit_params, model_free, model_hist,  # noqa: E402
+                                   model_obs, model_p, model_pd)
 from orion_pilot.p2_scrub import scrub, symptom_of  # noqa: E402
 from orion_pilot.stats import wilson  # noqa: E402
 
@@ -141,7 +144,8 @@ def _holm(ps: dict) -> dict:
     return out
 
 
-def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int = B_GATE, b_eval: int = B_EVAL) -> dict:
+def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int = B_GATE, b_eval: int = B_EVAL,
+            dweight: np.ndarray | None = None, primary: str = "hist") -> dict:
     rng = np.random.default_rng(seed)
     n = len(T["d"])
     sess_ids = np.unique(T["session"])
@@ -155,6 +159,9 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     okG = np.zeros((K, len(syms), len(HS), NA), bool)
     okG[:, :, :, 0] = True                              # acting at 60 s is always allowed
     choiceW = np.zeros((K, len(HS)), int)
+    choiceX = {nm: np.zeros((K, len(syms), len(HS)), int) for nm in ("hist", "obs", "design")}
+    choiceE = np.zeros((K, len(syms), len(HS)), int)
+    tw = np.ones(n) if dweight is None else np.asarray(dweight, float)   # transport weights g(d)/u(d), mean 1
     boundG = np.full((K, len(syms), len(HS)), np.nan)
     mY = np.zeros((n, NA, len(HS)))
     mA = np.zeros((n, NA))
@@ -168,12 +175,24 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
             idx = np.where(tr & (sym == k))[0]
             te = np.where((~tr) & (sym == k))[0]
             if len(idx) == 0:
-                choiceG[f, k] = 0                       # symptom never seen in training: act at 60 s (only 60 s safe)
+                choiceG[f, k] = choiceE[f, k] = 0               # symptom never seen in training: act at 60 s
+                for nm in choiceX:
+                    choiceX[nm][f, k] = 0
                 continue
-            w = cnt[:, np.searchsorted(tr_s, sidx[idx])]
-            Pb, _ = model_p(*fit_params(_rows(T, idx), w))
-            P0, R0 = model_p(*fit_params(_rows(T, idx)))
+            w = cnt[:, np.searchsorted(tr_s, sidx[idx])] * tw[idx][None, :]
+            rr, dd, w0 = _rows(T, idx), T["d"][idx], tw[idx][None, :]
+            fams = {"hist": (model_hist(fit_params(rr, w), dd, w), model_hist(fit_params(rr, w0), dd, w0)),
+                    "obs": (model_obs(rr, w), model_obs(rr, w0)),
+                    "design": (model_p(*fit_params(rr, w)), model_p(*fit_params(rr, w0)))}
+            (Pb, _), (P0, R0) = fams[primary]
             choiceG[f, k], okG[f, k] = choose(Pb, None, P0[0], R0[0], KAPPA, allowed=present, return_ok=True)
+            for nm, (bb, pp) in fams.items():                # the other two gates, reported rows
+                choiceX[nm][f, k] = choose(bb[0], None, pp[0][0], pp[1][0], KAPPA, allowed=present)
+            # model-free rival E: per symptom, the latest arm whose empirical training attainment is within KAPPA
+            # of acting at 60 s (point estimates, no model, no bound)
+            Pe, Re = model_free(_rows(T, idx), T["Y"][idx], tw[idx])
+            have = present & np.isfinite(Pe[0, :, 0]) & np.isfinite(Re[0])
+            choiceE[f, k] = choose(np.nan_to_num(Pe), None, None, np.nan_to_num(Re[0], nan=1.0), KAPPA, q=0.5, allowed=have)
             for j in range(len(HS)):
                 i = choiceG[f, k, j]
                 boundG[f, k, j] = float(np.quantile(Pb[:, 0, j] - Pb[:, i, j], 0.95)) if i else 0.0
@@ -193,7 +212,10 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
                 mY[te], mA[te] = model_pd(fit_params(_rows(T, idx)), T["d"][te])
 
     pol = {"G": choiceG[fold, sym, :], "W": choiceW[fold, :], "A60": np.zeros((n, len(HS)), int),
-           "N": np.full((n, len(HS)), NA - 1)}
+           "N": np.full((n, len(HS)), NA - 1), "E": choiceE[fold, sym, :]}
+    for nm, ch in choiceX.items():
+        if nm != primary:
+            pol["G_" + nm] = ch[fold, sym, :]
     arm_index = {a: i for i, a in enumerate(ARMS)}
     for name, ch in (agents or {}).items():
         pol[name] = np.array([[arm_index[NEVER if ch[e][str(h)] is None else float(ch[e][str(h)])] for h in HS]
@@ -227,8 +249,8 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
             out[p] = (vy / ntyp, va / ntyp, hy / ntyp, ha / ntyp)
         return out
 
-    est = values(np.ones(n))
-    bw = rng.multinomial(S, np.ones(S) / S, b_eval).astype(float)[:, sidx]
+    est = values(tw)
+    bw = rng.multinomial(S, np.ones(S) / S, b_eval).astype(float)[:, sidx] * tw[None, :]
     boots = [values(bw[b]) for b in range(b_eval)]
     res = {"n_episodes": n, "n_sessions": S, "types": types, "symptoms": syms,
            "arms_present": [ARMS[i] if ARMS[i] < NEVER else None for i in range(NA) if present[i]],
@@ -236,6 +258,12 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
            "choice_G": {syms[k]: [[ARMS[i] if ARMS[i] < NEVER else None for i in choiceG[f, k]] for f in range(K)]
                         for k in range(len(syms))},
            "choice_W": [[ARMS[i] if ARMS[i] < NEVER else None for i in choiceW[f]] for f in range(K)],
+           "choice_E": {syms[k]: [[ARMS[i] if ARMS[i] < NEVER else None for i in choiceE[f, k]] for f in range(K)]
+                        for k in range(len(syms))},
+           "primary_gate": primary,
+           "choice_other_gates": {nm: {syms[k]: [[ARMS[i] if ARMS[i] < NEVER else None for i in ch[f, k]] for f in range(K)]
+                                       for k in range(len(syms))} for nm, ch in choiceX.items() if nm != primary},
+           "transport_ess": float(tw.sum() ** 2 / (tw ** 2).sum()),
            "policies": {p: {"attainment_dr": est[p][0].tolist(), "actions_dr": est[p][1].tolist(),
                             "attainment_hajek": est[p][2].tolist(), "actions_hajek": est[p][3].tolist()} for p in pol}}
 
@@ -252,7 +280,7 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
 
     rq3 = {}
     for kind in ("dr", "hajek"):
-        rq3[kind] = {f"G_vs_{r}": comp("G", r, kind) for r in pol if r != "G" and r != "N"}
+        rq3[kind] = {f"G_vs_{r}": comp("G", r, kind) for r in pol if r not in ("G", "N")}
         rq3[kind].update({f"{r}_vs_{r[:-6]}": comp(r, r[:-6], kind) for r in pol if r.endswith("+guard")})
     claims = {f"G_vs_{r}@{h}": rq3["dr"][f"G_vs_{r}"]["p_claim"][j] for r in ("A60", "W") for j, h in enumerate(HS)}
     rq3["holm"] = _holm(claims)
@@ -266,7 +294,7 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     rq1, h1p = {}, {}
     for c, name in enumerate(types):
         mk = T["cls"] == c
-        e = ti[mk].mean(0)
+        e = (tw[mk][:, None] * ti[mk]).sum(0) / tw[mk].sum()
         bt = np.array([(bw[b][mk][:, None] * ti[mk]).sum(0) / bw[b][mk].sum() for b in range(b_eval) if bw[b][mk].sum() > 0])
         lo, hi = np.quantile(bt, [0.025, 0.975], axis=0)
         lab = ["irrelevant" if (l >= -0.1 and u <= 0.1) else "helps" if l > 0.1 else "undetermined" for l, u in zip(lo, hi)]
@@ -306,6 +334,22 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
             row[nm] = vals
         sec[p] = row
     res["secondary"] = sec
+
+    # descriptive, not tested: per fault type, the share of each policy's incidents that got an action (DR point),
+    # and per arm the weighted share recovered by each deadline on a grid (Hajek), read from recovery times
+    res["actions_by_type"] = {p: {types[c]: [float(((T["cls"] == c) * tw * cA[p][:, j]).sum() / ((T["cls"] == c) * tw).sum())
+                                             for j in range(len(HS))] for c in range(ntyp)} for p in pol}
+    curve = {}
+    for c in range(ntyp):
+        row = {}
+        for i in range(NA):
+            sel = (T["cls"] == c) & (T["ai"] == i)
+            if sel.sum():
+                ww = tw[sel]
+                row[str(ARMS[i]) if ARMS[i] < NEVER else "never"] = [float((ww * (T["rs"][sel] <= h)).sum() / ww.sum())
+                                                                     for h in H_GRID]
+        curve[types[c]] = row
+    res["deadline_curve"] = {"H_grid": H_GRID.tolist(), "by_type": curve}
     return res
 
 
@@ -321,6 +365,10 @@ def report(res: dict) -> str:
     for s, ch in res["choice_G"].items():
         L.append(f"  {s}: {ch}")
     L.append(f"  waiting rule W: {res['choice_W']}")
+    L.append(f"  primary gate model: {res['primary_gate']}; transport effective sample size {res['transport_ess']:.1f}")
+    for nm, chs in res["choice_other_gates"].items():
+        L.append(f"  reported gate G_{nm}: { {s_: c[0] for s_, c in chs.items()} } (fold 1)")
+    L.append(f"  model-free rule E: { {s_: c[0] for s_, c in res['choice_E'].items()} } (fold 1)")
     L.append("\nRQ3 (DR): difference G - rival; claim = non-inferior attainment AND fewer actions")
     for k, v in res["rq3"]["dr"].items():
         L.append(f"  {k:12} dY {[round(x, 3) for x in v['dY']]} CI {[[round(x, 3) for x in c] for c in v['ciY']]}"
@@ -343,7 +391,35 @@ def report(res: dict) -> str:
     L.append("\nSecondary (Hajek; H = 135, 240, 480):")
     for p, v in res["secondary"].items():
         L.append(f"  {p:6} " + "; ".join(f"{k} {[None if x is None else round(x, 2) for x in xs]}" for k, xs in v.items()))
+    L.append("\nActions per incident by fault type (DR; descriptive):")
+    for p, v in res["actions_by_type"].items():
+        L.append(f"  {p:10} " + "; ".join(f"{t} {[round(x, 2) for x in xs]}" for t, xs in v.items()))
+    L.append(f"\nDeadline curve (Hajek share recovered by H, per arm; H grid {res['deadline_curve']['H_grid'][0]}"
+             f"..{res['deadline_curve']['H_grid'][-1]} s) is in the JSON output.")
     return "\n".join(L) + "\n"
+
+
+def transport_weights(d: np.ndarray, edges, mass) -> tuple[np.ndarray, float]:
+    """Weights g(d)/u(d), mean 1, that re-weight the study (fault duration d uniform on D_LO..D_HI s by design) to
+    a target duration distribution given as a histogram: bin edges in seconds and the mass in each bin. Within a
+    bin the target is taken as flat. Mass outside D_LO..D_HI cannot be reached by re-weighting; its share is
+    returned so the report can say how much of the target the transported numbers leave out. Valid only if the
+    target incidents differ from the study's in their durations alone."""
+    edges, mass = np.asarray(edges, float), np.asarray(mass, float)
+    if len(edges) != len(mass) + 1 or np.any(np.diff(edges) <= 0) or np.any(mass < 0) or mass.sum() <= 0:
+        raise ValueError("edges must rise, one more edge than masses, masses non-negative and not all zero")
+    mass = mass / mass.sum()
+    lo, hi = np.clip(edges[:-1], D_LO, D_HI), np.clip(edges[1:], D_LO, D_HI)
+    inside = mass * (hi - lo) / np.diff(edges)
+    outside = float(1.0 - inside.sum())
+    if inside.sum() <= 0:
+        raise ValueError("the target puts no mass inside the study's duration range")
+    dens = np.where(hi > lo, inside / np.maximum(hi - lo, 1e-12), 0.0) / inside.sum()   # target density, renormalised
+    b = np.clip(np.searchsorted(edges, d, side="right") - 1, 0, len(mass) - 1)
+    w = dens[b] * (D_HI - D_LO)                                                         # u(d) = 1 / (D_HI - D_LO)
+    if w.sum() <= 0:
+        raise ValueError("no study episode falls where the target has mass")
+    return w / w.mean(), outside
 
 
 def main() -> int:
@@ -351,13 +427,25 @@ def main() -> int:
     agents = None
     if "--agents" in sys.argv:
         agents = json.loads(Path(sys.argv[sys.argv.index("--agents") + 1]).read_text())
-    res = analyze(table(load(folder)), agents=agents)
+    T = table(load(folder))
+    res = analyze(T, agents=agents)
     out = folder / "analysis"
     out.mkdir(exist_ok=True)
     txt = report(res)
     (out / "p2_summary.txt").write_text(txt)
     (out / "p2_summary.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=float) + "\n")
     print(txt)
+    if "--transport" in sys.argv:                 # JSON: {"<target name>": {"edges": [...], "mass": [...], "source": "..."}}
+        targets = json.loads(Path(sys.argv[sys.argv.index("--transport") + 1]).read_text())
+        for name, tg in targets.items():
+            w, outside = transport_weights(T["d"], tg["edges"], tg["mass"])
+            rt = analyze(T, agents=agents, dweight=w)
+            rt["transport"] = {"target": name, "source": tg.get("source"), "mass_outside_study_range": outside}
+            tt = (f"TRANSPORTED to target {name} (source: {tg.get('source')}); share of target mass outside "
+                  f"{D_LO}-{D_HI} s, not covered: {outside:.3f}\n\n" + report(rt))
+            (out / f"p2_transport_{name}.txt").write_text(tt)
+            (out / f"p2_transport_{name}.json").write_text(json.dumps(rt, indent=1, sort_keys=True, default=float) + "\n")
+            print(tt)
     return 0
 
 
