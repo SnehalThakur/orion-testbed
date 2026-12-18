@@ -91,7 +91,7 @@ def test_run_resume_and_export_against_a_fake_server(tmp_path):
     G.main(args[:-2] + ["--limit", "1", "--num-thread", "4", "--reuse", "--out", str(tmp_path / "b.jsonl")])
     assert Fake.calls[0]["options"]["num_thread"] == 4 and "keep_alive" not in Fake.calls[0]
     ex = G.export([out])
-    assert set(ex) == {"fake:1b"} and len(ex["fake:1b"]) == 6
+    assert set(ex) == {"fake:1b", "fake:1b@exec"} and len(ex["fake:1b"]) == 6 and len(ex["fake:1b@exec"]) == 6
     srv.shutdown()
 
 
@@ -176,3 +176,11 @@ def test_parts_split_an_archive_without_overlap(tmp_path):
 
 def test_server_info_never_raises():
     assert G.server_info("http://127.0.0.1:9", "x", timeout=1) == {"ollama_version": None, "model_digest": None}
+
+
+def test_executable_moves_late_answers():
+    c = {"135": 60, "240": 120, "480": None}
+    assert G.executable(c, None) == c
+    assert G.executable(c, 0.5) == {"135": 120, "240": 120, "480": None}      # ready at 60.5 s: 60 is gone
+    assert G.executable(c, 100) == {"135": None, "240": 180, "480": None}     # ready at 160 s: 180 < 240 only
+    assert G.executable({"135": 60, "240": 60, "480": 420}, 400) == {"135": None, "240": None, "480": None}

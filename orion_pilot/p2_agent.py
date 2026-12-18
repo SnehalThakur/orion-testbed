@@ -283,14 +283,39 @@ def run(a) -> int:
     return 0
 
 
+DECISION_S = 60                                 # the snapshot the agent reads is taken at about 60 s
+MENU = (60, 120, 180, 240, 300, 360, 420)
+
+
+def executable(choice: dict, seconds: float | None) -> dict:
+    """What could actually run, given the time the model took to answer: an answer ready at DECISION_S + seconds
+    cannot act earlier than that, so the chosen time moves to the first menu time not before it; past the last
+    menu time, or at or past the deadline, it becomes never. Unknown latency leaves the choice unchanged."""
+    if seconds is None:
+        return dict(choice)
+    ready = DECISION_S + float(seconds)
+    out = {}
+    for h, t in choice.items():
+        if t is None:
+            out[h] = None
+            continue
+        t2 = next((m for m in MENU if m >= max(float(t), ready)), None)
+        out[h] = None if t2 is None or t2 >= int(h) else t2
+    return out
+
+
 def export(paths: list) -> dict:
-    """agents.json for testbed/p2_analyze.py: one policy per model, keyed by model name."""
+    """agents.json for testbed/p2_analyze.py. Per model two policies: "<model>" (what the model recommended, as
+    if it answered at once) and "<model>@exec" (what could have run, given its measured answer time on the
+    runner, see executable()). The analysis adds "+guard" to each, so the guard's share is visible."""
     out = {}
     for p in paths:
         for l in Path(p).read_text(encoding="utf-8").splitlines():
             if l.strip():
                 rec = json.loads(l)
                 out.setdefault(rec["model"], {})[rec["episode_id"]] = rec["choice"]
+                out.setdefault(rec["model"] + "@exec", {})[rec["episode_id"]] = executable(rec["choice"],
+                                                                                          rec.get("seconds"))
     return out
 
 

@@ -95,18 +95,30 @@ def fit_params(rows: dict, w: np.ndarray | None = None) -> tuple:
     return muL, sdL, mulR, sdlR, pe, dly, sdd
 
 
-def choose(Pb, Rb, P0, R0, kappa, q=0.95, allowed=None, return_ok=False):
-    """Latest-action rule: among arms whose bootstrap q-quantile of the loss p(60)-p(a) is <= kappa,
-    take the one with the lowest estimated action rate (ties: the earlier arm). Returns arm index per H.
-    allowed: optional boolean mask of arms that may be chosen (arms with data); acting at 60 s always may.
-    return_ok: also return the safe set, a boolean mask per H (the arms the evidence allows)."""
+def choose(Pb, Rb, P0, R0, kappa, q=0.95, allowed=None, return_ok=False, sequential=True):
+    """Selection rule. For each deadline H, the waits are tested in a fixed order (60, 120, ..., 420 s, never):
+    a wait passes if the bootstrap q-quantile of its loss p(60) - p(a) is <= kappa. With sequential=True (the
+    pre-registered rule, 18 Dec 2026) testing stops at the first wait that fails, so only an unbroken run of
+    passing waits from 60 s onward can be chosen (fixed-sequence testing: no extra allowance is needed for
+    picking among several waits). Among the waits that pass, the one with the lowest estimated action rate is
+    taken (ties: the earlier wait). kappa is a selection tolerance, not a guarantee: the confirmatory test of
+    the chosen policy is the held-out randomised evaluation in testbed/p2_analyze.py.
+    allowed: optional mask of waits that may be chosen (waits with data); a wait without data is skipped, not
+    failed. Acting at 60 s always passes. return_ok: also return the passing set, a boolean mask per H."""
     out, oks = [], []
     for j in range(len(HS)):
         loss = Pb[:, 0, j][:, None] - Pb[:, :, j]
-        ok = np.quantile(loss, q, axis=0) <= kappa
-        if allowed is not None:
-            ok &= np.asarray(allowed, bool)
+        passed = np.quantile(loss, q, axis=0) <= kappa
+        allow = np.ones(len(ARMS), bool) if allowed is None else np.asarray(allowed, bool)
+        ok = np.zeros(len(ARMS), bool)
         ok[0] = True
+        for i in range(1, len(ARMS)):
+            if not allow[i]:
+                continue
+            if passed[i]:
+                ok[i] = True
+            elif sequential:
+                break
         cand = [i for i in range(len(ARMS)) if ok[i]]
         out.append(min(cand, key=lambda i: (round(R0[i], 6), i)))
         oks.append(ok.copy())
@@ -167,7 +179,10 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
     Action: an action at t on a still-failing service makes it recover by t + y with probability
         1 - (1 - Q(y)) * S(t + y) / S(t)            (cure by the action, or natural recovery, independently)
     so Q(y) = 1 - sum[1{rs > t + y}] / sum[S(t + y) / S(t)] over acted episodes with t + y <= T_MAX (a ratio
-    estimator pooled over all action times), clipped to [0, 1] and made non-decreasing in y.
+    estimator pooled over all action times), made non-decreasing in y and capped at 1. Q may be NEGATIVE: an
+    action that delays a recovery which was about to happen (for example by resetting readiness) shows up as
+    fewer recoveries than natural recovery alone would give, so the model can predict harm as well as help.
+    Attainment is floored at 1 - S(a + delay), the share recovered before the action could run.
     Then for a < H: p[a, H] = 1 - S(H) * (1 - Q(H - a - delay)); never or a >= H: p = 1 - S(H); r[a] = S(a + delay).
     Same output shapes as model_p: P (B, len(ARMS), len(HS)), R (B, len(ARMS))."""
     a, rs, acted, t = (np.asarray(rows[k]) for k in ("a", "rs", "acted", "t"))
@@ -199,7 +214,7 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
             den = (wa * ratio).sum(1)
             num = (wa * still[None, :]).sum(1)
             Q[:, k] = np.where(den > 0, 1.0 - num / np.maximum(den, 1e-12), 0.0)
-        Q = np.maximum.accumulate(np.clip(Q, 0.0, 1.0), axis=1)
+        Q = np.maximum.accumulate(np.clip(Q, -1e6, 1.0), axis=1)
     qi = {y: k for k, y in enumerate(ys)}
     SH = np.stack([_at(S, h) for h in HS], axis=1)                  # (B, len(HS))
     P = np.zeros((B, len(ARMS), len(HS)))
@@ -211,7 +226,8 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
             if g >= NEVER or g >= h:
                 P[:, i, j] = 1.0 - SH[:, j]
             else:
-                P[:, i, j] = 1.0 - SH[:, j] * (1.0 - Q[:, qi[max(h - g - delay, 0.0)]])
+                P[:, i, j] = np.clip(1.0 - SH[:, j] * (1.0 - Q[:, qi[max(h - g - delay, 0.0)]]),
+                                     1.0 - _at(S, g + delay), 1.0)
     return P, Rr
 
 

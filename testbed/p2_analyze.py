@@ -7,24 +7,38 @@ artifacts (checked against SHA256SUMS.txt). Seeds, folds, bootstrap sizes and ma
 What a policy may use: the symptom read from the scrubbed snapshot (pods not Ready) and the deadline H.
 What the analyst may use: the fault type and the drawn fault duration d (random, pre-treatment, never
 shown to a policy), as covariates of the doubly robust estimator only.
+Revised 18 Dec 2026 after external review (weak-point register, items R1 to R8).
 
-  Policies   G (gate), W (best fixed waiting time), A60 (always act at 60 s), N (never act), and any agent
-             whose choices are given in --agents: {name: {episode_id: {"135": t, "240": t, "480": t}}},
-             t one of 60, 120, ..., 420 or null (never). For each agent also "<name>+guard" (secondary,
-             integration test): the agent's choice where the gate's evidence counts it safe (its bootstrap
-             95% bound on the loss against acting at 60 s is at most KAPPA), else the gate's choice.
-  Fitting    5 folds of sessions; G and W are fitted on 4 folds and applied to the 5th (cross-fitting).
+  Policies   G (gate), W (best single waiting time), E (symptom lookup: per symptom the latest wait whose
+             empirical training attainment is within KAPPA of acting at 60 s; no model), A60 (always act at
+             60 s), N (never act). Reference rows, not deployable: G_hist and G_design, the same gate fitted
+             with each training fault's injected duration (over the training durations, or over the design
+             distribution). Agents from --agents: {name: {episode_id: {"135": t, "240": t, "480": t}}}, t one
+             of 60, 120, ..., 420 or null; p2_agent.export gives "<model>" (as recommended) and
+             "<model>@exec" (what could run, given its answer time). For each agent also "<name>+guard"
+             (secondary): the agent's choice where the gate's selection rule passes it, else the gate's choice.
+  Gate       learns from observables only (orion_pilot/p2_policy.model_obs): Kaplan-Meier time to recovery
+             without action (censored at the action) and a pooled post-action recovery curve that may show
+             help OR harm. Selection (p2_policy.choose): waits tested in the fixed order 60, 120, ..., 420 s,
+             never; a wait passes if the bootstrap median of its loss against acting at 60 s is <= KAPPA;
+             testing stops at the first failure; among passing waits the fewest expected actions wins.
+             KAPPA is a selection tolerance, not a guarantee. The claim rests on the held-out test below.
+  Fitting    5 folds of sessions; G, W and E are fitted on 4 folds and applied to the 5th (held-out-session
+             evaluation, not chronological).
   Scoring    doubly robust with the known propensity 1/8 and a per-type outcome model fitted on the
              other folds; session bootstrap (B_EVAL). Hajek (model-free) as the sensitivity analysis.
-  RQ1        tau(type, H) = attainment(act at 60 s) - attainment(never); H1a per type: tau(135) > tau(480),
-             one-sided bootstrap p, Holm over types; H1a holds if any type rejects. Labels are descriptive.
-  RQ2        held-out (fold, symptom, arm, H) cells: share whose Wilson 95% interval contains the
-             prediction; share of the gate's chosen cells whose held-out loss is within its 95% bound.
-  RQ3        per H and rival R in {A60, W}: attainment(G) - attainment(R) > -DELTA and actions(G) <
-             actions(R); claim p = max of the two one-sided bootstrap p; Holm over the six claims; the
-             joint claim (all six) holds if every claim p <= 0.025 (intersection-union test).
-  Secondary  time to recovery (censored at T_MAX), action cost (pods created after the action, restarts,
-             failing probe rounds in the 120 s after the action), per policy (Hajek).
+             Study episodes count if their outcome was observed to the end of observation; a reset that
+             fails afterwards does not remove them (flow table per arm, with reasons and dispatch lag).
+  PRIMARY    at H = 240 s only: G against A60 and against W: attainment(G) - attainment(R) > -DELTA and
+             actions(G) < actions(R); claim p = max of the two one-sided bootstrap p; the primary claim
+             holds if both claim p <= 0.025 (intersection-union). Either sign of the difference is allowed.
+  Secondary  the same comparisons at 135 and 480 s (Holm over six); G against E and the reference rows;
+             agents and guarded agents; RQ1 tau(type, H) = attainment(act at 60 s) - attainment(never) and
+             H1a (tau(135) > tau(480), Holm over types); RQ2 calibration of the gate's predictions in held-
+             out cells (descriptive); a check of the natural-recovery curve against the never arm; actions by
+             fault type; the deadline curve (60 to 600 s); time to recovery and action cost (Hajek).
+  Transport  optional re-weighting to named duration mixes inside 90 to 510 s (sensitivity analysis, with
+             effective sample size; never outside the experiment's durations).
 """
 from __future__ import annotations
 
@@ -43,8 +57,8 @@ H_GRID = np.arange(60, 601, 30)       # descriptive deadline curve only; the tes
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from orion_pilot.p2_policy import (ARMS, D_HI, D_LO, HS, NEVER, choose, fit_params, model_free, model_hist,  # noqa: E402
-                                   model_obs, model_p, model_pd)
+from orion_pilot.p2_policy import (ARMS, D_HI, D_LO, HS, NEVER, _wkm, choose, fit_params, model_free,  # noqa: E402
+                                   model_hist, model_obs, model_p, model_pd)
 from orion_pilot.p2_scrub import scrub, symptom_of  # noqa: E402
 from orion_pilot.stats import wilson  # noqa: E402
 
@@ -58,6 +72,9 @@ ALPHA = 0.05
 T_MAX = 600.0
 COST_WINDOW_S = 120.0
 NA = len(ARMS)
+PRIMARY_GATE = "obs"      # the gate learns only from observables (no fault duration, no duration distribution)
+Q_GATE = 0.5              # bootstrap median of the loss is compared with KAPPA (selection tolerance); fixed by sizing, 18 Dec 2026
+H_PRIMARY = 240           # the one deadline of the confirmatory claim; 135 and 480 s and the curve are secondary
 
 
 # ---------------------------------------------------------------- loading
@@ -86,7 +103,8 @@ def episode_row(r: dict) -> dict:
         bad_after = sum(1 for t, ok, _ in r.get("samples", []) if act["t"] <= t < act["t"] + COST_WINDOW_S and not ok)
     rs = s.get("recovery_start_s")
     return {"episode_id": r["episode_id"], "session": r["session"], "role": r["role"], "run": r["run"],
-            "valid": bool(r.get("valid")), "action_at_s": at, "d": r.get("fault_duration_s"),
+            "valid": bool(r.get("valid")), "invalid_reason": r.get("invalid_reason"),
+            "observe_end_s": r.get("observe_end_s"), "action_at_s": at, "d": r.get("fault_duration_s"),
             "acted": bool(r.get("action_taken")), "t_action": act["t"] if act else None,
             "rs": float(rs) if rs is not None else math.inf,
             "by": {h: (s.get("recovered_by") or {}).get(str(h)) for h in HS}, "symptom": sym,
@@ -108,9 +126,21 @@ def load(folder: Path) -> list:
     return sorted(rows, key=lambda r: r["episode_id"])
 
 
+OBSERVED_TO_S = T_MAX - 10.0     # observation counts as complete if it ran to at least this time (2 s probes)
+
+
+def ascertained(r: dict) -> bool:
+    """The outcome was observed through the end of observation. A failed reset AFTER observation does not remove
+    an episode (it happens after the action and could depend on it); a failure before or during observation
+    (injection, baseline, cut-off session) does. Older records without observe_end_s fall back to valid."""
+    if r["observe_end_s"] is None:
+        return r["valid"]
+    return r["observe_end_s"] >= OBSERVED_TO_S and r["invalid_reason"] in (None, "reset_failed")
+
+
 def table(rows: list) -> dict:
-    """Valid study episodes with an outcome, as arrays."""
-    use = [r for r in rows if r["role"] == "study" and r["valid"] and r["d"] is not None
+    """Study episodes whose outcome was ascertained through the end of observation, as arrays."""
+    use = [r for r in rows if r["role"] == "study" and ascertained(r) and r["d"] is not None
            and all(r["by"][h] is not None for h in HS)]
     arm_of = {a: i for i, a in enumerate(ARMS)}
     types = sorted({r["run"] for r in use})
@@ -130,6 +160,28 @@ def table(rows: list) -> dict:
                                    for r in use])}
 
 
+def flow(rows: list) -> dict:
+    """Participant-flow table per arm (study episodes): loaded, outcome ascertained, excluded (with reasons),
+    kept although their reset failed, and the dispatch lag of executed actions (actual minus assigned time)."""
+    out = {}
+    for a in ARMS:
+        rs_ = [r for r in rows if r["role"] == "study"
+               and (NEVER if r["action_at_s"] is None else float(r["action_at_s"])) == a]
+        lag = [r["t_action"] - a for r in rs_ if r["t_action"] is not None and a < NEVER]
+        reasons = {}
+        for r in rs_:
+            if not ascertained(r):
+                k = r["invalid_reason"] or "observation_incomplete"
+                reasons[k] = reasons.get(k, 0) + 1
+        out["never" if a >= NEVER else str(int(a))] = {
+            "loaded": len(rs_), "ascertained": sum(ascertained(r) for r in rs_), "excluded": reasons,
+            "kept_reset_failed": sum(1 for r in rs_ if ascertained(r) and r["invalid_reason"] == "reset_failed"),
+            "acted": sum(1 for r in rs_ if r["acted"]),
+            "dispatch_lag_s": None if not lag else {"median": float(np.median(lag)), "max": float(np.max(lag)),
+                                                    "min": float(np.min(lag))}}
+    return out
+
+
 # ---------------------------------------------------------------- analysis
 def _rows(T, idx):
     return {"a": T["a"][idx], "d": T["d"][idx], "rs": T["rs"][idx], "acted": T["acted"][idx], "t": T["t"][idx]}
@@ -145,7 +197,7 @@ def _holm(ps: dict) -> dict:
 
 
 def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int = B_GATE, b_eval: int = B_EVAL,
-            dweight: np.ndarray | None = None, primary: str = "hist") -> dict:
+            dweight: np.ndarray | None = None, primary: str = PRIMARY_GATE, q_gate: float = Q_GATE) -> dict:
     rng = np.random.default_rng(seed)
     n = len(T["d"])
     sess_ids = np.unique(T["session"])
@@ -185,14 +237,16 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
                     "obs": (model_obs(rr, w), model_obs(rr, w0)),
                     "design": (model_p(*fit_params(rr, w)), model_p(*fit_params(rr, w0)))}
             (Pb, _), (P0, R0) = fams[primary]
-            choiceG[f, k], okG[f, k] = choose(Pb, None, P0[0], R0[0], KAPPA, allowed=present, return_ok=True)
+            choiceG[f, k], okG[f, k] = choose(Pb, None, P0[0], R0[0], KAPPA, q=q_gate, allowed=present,
+                                              return_ok=True)
             for nm, (bb, pp) in fams.items():                # the other two gates, reported rows
-                choiceX[nm][f, k] = choose(bb[0], None, pp[0][0], pp[1][0], KAPPA, allowed=present)
+                choiceX[nm][f, k] = choose(bb[0], None, pp[0][0], pp[1][0], KAPPA, q=q_gate, allowed=present)
             # model-free rival E: per symptom, the latest arm whose empirical training attainment is within KAPPA
             # of acting at 60 s (point estimates, no model, no bound)
             Pe, Re = model_free(_rows(T, idx), T["Y"][idx], tw[idx])
             have = present & np.isfinite(Pe[0, :, 0]) & np.isfinite(Re[0])
-            choiceE[f, k] = choose(np.nan_to_num(Pe), None, None, np.nan_to_num(Re[0], nan=1.0), KAPPA, q=0.5, allowed=have)
+            choiceE[f, k] = choose(np.nan_to_num(Pe), None, None, np.nan_to_num(Re[0], nan=1.0), KAPPA, q=0.5, allowed=have,
+                                    sequential=False)
             for j in range(len(HS)):
                 i = choiceG[f, k, j]
                 boundG[f, k, j] = float(np.quantile(Pb[:, 0, j] - Pb[:, i, j], 0.95)) if i else 0.0
@@ -204,7 +258,8 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
                     if len(sel):
                         calib.append((float(P0[0][i, j]), int(T["Y"][sel, j].sum()), int(len(sel))))
         if pool_P:
-            choiceW[f] = choose(np.mean(pool_P, axis=0), None, None, np.mean(pool_R, axis=0), KAPPA, allowed=present)
+            choiceW[f] = choose(np.mean(pool_P, axis=0), None, None, np.mean(pool_R, axis=0), KAPPA, q=q_gate,
+                                allowed=present)
         for c in range(len(T["types"])):
             idx = np.where(tr & (T["cls"] == c))[0]
             te = np.where((~tr) & (T["cls"] == c))[0]
@@ -282,9 +337,13 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     for kind in ("dr", "hajek"):
         rq3[kind] = {f"G_vs_{r}": comp("G", r, kind) for r in pol if r not in ("G", "N")}
         rq3[kind].update({f"{r}_vs_{r[:-6]}": comp(r, r[:-6], kind) for r in pol if r.endswith("+guard")})
+    jp = HS.index(H_PRIMARY)
+    primary = {f"G_vs_{r}@{H_PRIMARY}": rq3["dr"][f"G_vs_{r}"]["p_claim"][jp] for r in ("A60", "W")}
+    rq3["primary_p"] = primary
+    rq3["primary_claim"] = bool(all(p <= ALPHA / 2 for p in primary.values()))   # intersection-union, 2 claims
     claims = {f"G_vs_{r}@{h}": rq3["dr"][f"G_vs_{r}"]["p_claim"][j] for r in ("A60", "W") for j, h in enumerate(HS)}
-    rq3["holm"] = _holm(claims)
-    rq3["joint_all_six"] = bool(all(p <= ALPHA / 2 for p in claims.values()))
+    rq3["holm"] = _holm(claims)                                                     # secondary: all six, Holm
+    rq3["all_six_secondary"] = bool(all(p <= ALPHA / 2 for p in claims.values()))
     res["rq3"] = rq3
 
     # RQ1
@@ -350,6 +409,23 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
                                                                      for h in H_GRID]
         curve[types[c]] = row
     res["deadline_curve"] = {"H_grid": H_GRID.tolist(), "by_type": curve}
+
+    # check of the gate's natural-recovery curve: Kaplan-Meier from all arms (censored at the action) against the
+    # never arm alone, per symptom, as the share still down at each deadline (descriptive)
+    chk = {}
+    for k, sname in enumerate(syms):
+        m = sym == k
+        nv = m & (T["a"] >= NEVER)
+        if not nv.any():
+            continue
+        acted_, rs_, t_ = T["acted"][m].astype(bool), T["rs"][m], T["t"][m]
+        fin = np.isfinite(rs_) & (rs_ <= T_MAX)
+        time_ = np.where(acted_, np.nan_to_num(t_, nan=0.0), np.where(fin, rs_, T_MAX))
+        S_ = _wkm(time_, (~acted_) & fin, tw[m][None, :])[0]
+        chk[sname] = {"km_still_down": [float(S_[int(h)]) for h in HS],
+                      "never_arm_still_down": [float((tw[nv] * (T["rs"][nv] > h)).sum() / tw[nv].sum()) for h in HS],
+                      "never_arm_n": int(nv.sum())}
+    res["recovery_curve_check"] = chk
     return res
 
 
@@ -375,7 +451,9 @@ def report(res: dict) -> str:
                  f" | dA {[round(x, 3) for x in v['dA']]} CI {[[round(x, 3) for x in c] for c in v['ciA']]}"
                  f" | claim p {[round(x, 4) for x in v['p_claim']]}")
     L.append(f"  Holm-adjusted claim p: { {k: round(v, 4) for k, v in res['rq3']['holm'].items()} }")
-    L.append(f"  joint claim (all six at one-sided 2.5%): {res['rq3']['joint_all_six']}")
+    L.append(f"  PRIMARY claim at H = {H_PRIMARY} s (vs A60 and W, each at one-sided 2.5%): {res['rq3']['primary_claim']}"
+             f"  p {res['rq3']['primary_p']}")
+    L.append(f"  secondary: all six claims at 135, 240, 480 s: {res['rq3']['all_six_secondary']}")
     L.append("  Hajek sensitivity:")
     for k, v in res["rq3"]["hajek"].items():
         L.append(f"    {k:12} dY {[round(x, 3) for x in v['dY']]} dA {[round(x, 3) for x in v['dA']]} claim p {[round(x, 4) for x in v['p_claim']]}")
@@ -394,6 +472,14 @@ def report(res: dict) -> str:
     L.append("\nActions per incident by fault type (DR; descriptive):")
     for p, v in res["actions_by_type"].items():
         L.append(f"  {p:10} " + "; ".join(f"{t} {[round(x, 2) for x in xs]}" for t, xs in v.items()))
+    for sname, v in res["recovery_curve_check"].items():
+        L.append(f"  recovery-curve check {sname}: KM still down {[round(x, 3) for x in v['km_still_down']]}"
+                 f" vs never arm {[round(x, 3) for x in v['never_arm_still_down']]} (n = {v['never_arm_n']})")
+    if "flow" in res:
+        L.append("\nFlow per arm (study episodes): loaded / ascertained / excluded / kept after failed reset / acted")
+        for a, v in res["flow"].items():
+            L.append(f"  {a:>5}: {v['loaded']} / {v['ascertained']} / {v['excluded']} / {v['kept_reset_failed']}"
+                     f" / {v['acted']}; dispatch lag {v['dispatch_lag_s']}")
     L.append(f"\nDeadline curve (Hajek share recovered by H, per arm; H grid {res['deadline_curve']['H_grid'][0]}"
              f"..{res['deadline_curve']['H_grid'][-1]} s) is in the JSON output.")
     return "\n".join(L) + "\n"
@@ -427,8 +513,10 @@ def main() -> int:
     agents = None
     if "--agents" in sys.argv:
         agents = json.loads(Path(sys.argv[sys.argv.index("--agents") + 1]).read_text())
-    T = table(load(folder))
+    rows = load(folder)
+    T = table(rows)
     res = analyze(T, agents=agents)
+    res["flow"] = flow(rows)
     out = folder / "analysis"
     out.mkdir(exist_ok=True)
     txt = report(res)

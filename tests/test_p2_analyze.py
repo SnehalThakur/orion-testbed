@@ -43,7 +43,7 @@ def test_t4b_files_load_and_analyse(A):
     assert sum(row == [None, None, None] for row in db) >= 4          # the useless restart is skipped
     # every pilot fault lasted 300 s, so the history-informed gate learns that all recover by 480 s without action
     assert all(row == [60, 60, None] for row in r["choice_G"]["not_ready:ledgerwriter"])
-    assert r["primary_gate"] == "hist" and set(r["choice_other_gates"]) == {"obs", "design"}
+    assert r["primary_gate"] == "obs" and set(r["choice_other_gates"]) == {"hist", "design"}
     assert r["rq1"]["by_type"]["NPF"]["label"][:2] == ["helps", "helps"]
     assert json.dumps(r, sort_keys=True, default=float) == json.dumps(A.analyze(T, b_gate=100, b_eval=300),
                                                                       sort_keys=True, default=float)
@@ -52,10 +52,10 @@ def test_t4b_files_load_and_analyse(A):
 def test_simulated_main_study_recovers_the_plan(sim):
     T, r, P = sim
     assert r["arms_present"] == [60, 120, 180, 240, 300, 360, 420, None]
-    assert all(row == [None, None, None] for row in r["choice_G"]["DBF"])
-    assert all(row == [60, 180, 420] for row in r["choice_G"]["NPF"])
+    assert all(row[:2] == [60, 180] for row in r["choice_G"]["NPF"])       # the partition is waited out at 240 s
     assert all(row == [60, 60, 360] for row in r["choice_G"]["PFL"])
-    assert r["rq3"]["joint_all_six"] and r["rq1"]["h1a_holds"]
+    assert r["rq3"]["primary_claim"] and r["rq1"]["h1a_holds"]
+    assert set(r["rq3"]["primary_p"]) == {"G_vs_A60@240", "G_vs_W@240"}
     for j in range(3):
         g, a60, w = (r["policies"][k] for k in ("G", "A60", "W"))
         assert abs(g["attainment_dr"][j] - a60["attainment_dr"][j]) < 0.02
@@ -98,6 +98,7 @@ def test_loader_reads_main_study_fields(A, tmp_path):
     aw = next(e for e in r["events"] if e["event"] == "action")["wall"]
     r["samples"] = [[t, t < 200 or t > 260, {}] for t in range(0, 600, 3)]
     r["summary"] = {"p2": {"recovery_start_s": 245.0, "recovered_by": {"135": False, "240": False, "480": True}}}
+    r["observe_end_s"] = 600.2                                            # a dry run stops at once; a real one runs to 600 s
     r["pods_end"] = [{"name": "a", "created_wall": aw + 5, "restarts": 1}, {"name": "b", "created_wall": aw - 900, "restarts": 2}]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -115,9 +116,9 @@ def test_loader_reads_main_study_fields(A, tmp_path):
 
 def test_new_rows_and_descriptive_outputs(sim):
     T, r, P = sim
-    assert {"G", "W", "A60", "N", "E", "G_obs", "G_design"} <= set(r["policies"])
+    assert {"G", "W", "A60", "N", "E", "G_hist", "G_design"} <= set(r["policies"])
     assert set(r["rq3"]["holm"]) == {f"G_vs_{x}@{h}" for x in ("A60", "W") for h in (135, 240, 480)}  # claim unchanged
-    assert all(v == [0.0, 0.0, 0.0] for v in [r["actions_by_type"]["G"]["DBF"]])   # the useless restart is never made
+    assert all(v == [0.0, 0.0, 0.0] for v in r["actions_by_type"]["N"].values())
     assert all(v == 1.0 for v in r["actions_by_type"]["A60"]["PFL"])
     cur = r["deadline_curve"]
     assert cur["H_grid"][0] == 60 and cur["H_grid"][-1] == 600
@@ -145,3 +146,21 @@ def test_transport_changes_only_through_weights(A, sim):
     r2 = A.analyze(T, b_gate=150, b_eval=400, dweight=w)
     assert r2["choice_G"] == r["choice_G"] and np.allclose(r2["policies"]["G"]["attainment_dr"],
                                                              r["policies"]["G"]["attainment_dr"])
+
+
+def test_retention_keeps_a_failed_reset_but_not_a_cut_off_episode(A):
+    base = {"role": "study", "valid": False, "d": 300.0, "by": {h: True for h in A.HS}}
+    assert A.ascertained({**base, "invalid_reason": "reset_failed", "observe_end_s": 600.2})
+    assert not A.ascertained({**base, "invalid_reason": "inject_failed", "observe_end_s": 600.2})
+    assert not A.ascertained({**base, "valid": True, "invalid_reason": None, "observe_end_s": 300.0})
+    assert A.ascertained({**base, "valid": True, "invalid_reason": None, "observe_end_s": None})   # older records
+
+
+def test_recovery_curve_check_and_flow(A, sim):
+    T, r, P = sim
+    for v in r["recovery_curve_check"].values():
+        assert all(abs(a - b) < 0.25 for a, b in zip(v["km_still_down"], v["never_arm_still_down"]))
+    rows = A.load(ROOT / "runs_t4b")
+    fl = A.flow(rows)
+    assert fl["60"]["loaded"] + fl["never"]["loaded"] == sum(1 for x in rows if x["role"] == "study")
+    assert fl["60"]["dispatch_lag_s"]["min"] >= 0

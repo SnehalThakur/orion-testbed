@@ -82,6 +82,8 @@ def scenario(dv: dict, name: str) -> dict:
         p["late_extra_R"] = 25.0
     elif name == "lag_bimodal":                # model wrong: pod-failure lag is a 50/50 mix of the T3b and T4b levels
         p["pf_mix"] = (float(np.mean([np.mean(v) for v in T3B_L.values()])), 80.0)
+    elif name == "restart_delays":             # model wrong: a restart resets readiness, so it can delay a recovery
+        p["restart_resets"] = True             # that was about to happen (cure: t + R; no cure: max(natural, t + R))
     elif name == "noisy":                      # spreads at the upper ends of their 95% CIs, doubled
         p["sdL"] = {c: 3.0 * v for c, v in p["sdL"].items()}
         p["sdlogR"] = 3.0 * p["sdlogR"]
@@ -105,7 +107,10 @@ def simulate(p: dict, cls: np.ndarray, d: np.ndarray, a: np.ndarray, u: np.ndarr
     if p.get("late_extra_R"):
         R = R + p["late_extra_R"] * (a >= 300) * (a < NEVER)
     cure = np.array([CURES[CLASSES[k]] for k in cls])
-    rs = np.where(acted & cure, np.minimum(tnat, t + R), tnat)
+    if p.get("restart_resets"):
+        rs = np.where(acted, np.where(cure, t + R, np.maximum(tnat, t + R)), tnat)
+    else:
+        rs = np.where(acted & cure, np.minimum(tnat, t + R), tnat)
     rs = np.where(rs > T_MAX, np.inf, rs)
     return {"rs": rs, "acted": acted, "t": np.where(acted, t, np.nan)}
 
