@@ -164,3 +164,10 @@ def test_recovery_curve_check_and_flow(A, sim):
     fl = A.flow(rows)
     assert fl["60"]["loaded"] + fl["never"]["loaded"] == sum(1 for x in rows if x["role"] == "study")
     assert fl["60"]["dispatch_lag_s"]["min"] >= 0
+
+
+def test_missing_agent_answer_is_a_clear_error(A, sim):
+    T, r, P = sim
+    ag = {"x": {e: {"135": 60, "240": 60, "480": 60} for e in T["episode_id"][1:]}}
+    with pytest.raises(SystemExit, match="no answer"):
+        A.analyze(T, b_gate=20, b_eval=20, agents=ag)

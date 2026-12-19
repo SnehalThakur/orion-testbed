@@ -184,3 +184,14 @@ def test_executable_moves_late_answers():
     assert G.executable(c, 0.5) == {"135": 120, "240": 120, "480": None}      # ready at 60.5 s: 60 is gone
     assert G.executable(c, 100) == {"135": None, "240": 180, "480": None}     # ready at 160 s: 180 < 240 only
     assert G.executable({"135": 60, "240": 60, "480": 420}, 400) == {"135": None, "240": None, "480": None}
+
+
+def test_agents_answer_every_episode_the_analysis_keeps():
+    snap = {"items": [1]}
+    base = {"role": "study", "snapshot": snap}
+    assert G.agent_eligible({**base, "valid": True})
+    assert G.agent_eligible({**base, "valid": False, "invalid_reason": "reset_failed", "observe_end_s": 600.2})
+    assert not G.agent_eligible({**base, "valid": False, "invalid_reason": "reset_failed", "observe_end_s": 300.0})
+    assert not G.agent_eligible({**base, "valid": False, "invalid_reason": "inject_failed", "observe_end_s": 600.2})
+    assert not G.agent_eligible({"role": "sentinel", "valid": True, "snapshot": snap})
+    assert not G.agent_eligible({"role": "study", "valid": True, "snapshot": {}})

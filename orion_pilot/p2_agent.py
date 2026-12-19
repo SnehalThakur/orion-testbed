@@ -210,6 +210,20 @@ def call(url: str, model: str, system: str, user: str, think: bool | None, num_c
         return json.loads(resp.read())
 
 
+OBSERVED_TO_S = 590.0   # same rule as testbed/p2_analyze.ascertained (observation to at least T_MAX - 10 s)
+
+
+def agent_eligible(r: dict) -> bool:
+    """The agents answer every study episode the analysis keeps: valid ones, and ones whose reset failed only
+    after the outcome was observed to the end (p2_analyze.ascertained). The decision snapshot must exist."""
+    if r.get("role") != "study" or not (r.get("snapshot") or {}).get("items"):
+        return False
+    if r.get("valid"):
+        return True
+    end = r.get("observe_end_s")
+    return r.get("invalid_reason") == "reset_failed" and end is not None and end >= OBSERVED_TO_S
+
+
 def episodes(folder: Path, only: str | None = None):
     sums = dict(reversed(l.split()) for l in (folder / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines() if l.strip())
     if only and only not in sums:
@@ -225,7 +239,7 @@ def episodes(folder: Path, only: str | None = None):
             base = n.rsplit("/", 1)[-1]
             if base.startswith("s") and "-" in base and base.endswith(".json") and not base.startswith("session"):
                 r = json.loads(z.read(n).decode("utf-8"))
-                if r.get("role") == "study" and r.get("valid") and (r.get("snapshot") or {}).get("items"):
+                if agent_eligible(r):
                     yield r
 
 

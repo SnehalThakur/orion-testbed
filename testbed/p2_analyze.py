@@ -273,6 +273,10 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
             pol["G_" + nm] = ch[fold, sym, :]
     arm_index = {a: i for i, a in enumerate(ARMS)}
     for name, ch in (agents or {}).items():
+        missing = [e for e in T["episode_id"] if e not in ch]
+        if missing:
+            raise SystemExit(f"agent {name}: no answer for {len(missing)} analysed episode(s), e.g. {missing[:5]}; "
+                             "rerun p2_agent on those archives")
         pol[name] = np.array([[arm_index[NEVER if ch[e][str(h)] is None else float(ch[e][str(h)])] for h in HS]
                               for e in T["episode_id"]], int)
         safe = okG[fold[:, None], sym[:, None], np.arange(len(HS))[None, :], pol[name]]
