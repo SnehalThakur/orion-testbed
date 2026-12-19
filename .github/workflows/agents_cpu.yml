@@ -101,6 +101,10 @@ jobs:
         run: |
           nohup ollama serve > out/ollama.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"   # a stray space made Ollama refuse the pull (run 50437679527)
+          echo "model to pull: [$MODEL]" | tee -a out/runner.txt
+          case "$MODEL" in qwen2.5:7b|nemotron-3-nano:4b|qwen3:8b|deepseek-r1:8b) ;;
+            *) echo "model [$MODEL] is not one of the four in protocol_p2.yaml" | tee -a out/runner.txt; exit 1;; esac
           ollama pull "$MODEL"
           ollama list | tee -a out/runner.txt
       - name: Run agents
@@ -115,6 +119,7 @@ jobs:
           NT: ${{ inputs.num_thread }}
           CTX: ${{ inputs.num_ctx }}
         run: |
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"
           tag=$(echo "$MODEL" | tr ':/' '__')
           ptag=$(echo "$PART" | sed 's,/,of,')
           extra=""; [ "$THINK" = "false" ] && extra="--think false"
