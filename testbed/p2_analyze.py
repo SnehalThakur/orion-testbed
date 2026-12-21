@@ -36,7 +36,7 @@ Revised 18 Dec 2026 after external review (weak-point register, items R1 to R8).
              agents and guarded agents; RQ1 tau(type, H) = attainment(act at 60 s) - attainment(never) and
              H1a (tau(135) > tau(480), Holm over types); RQ2 calibration of the gate's predictions in held-
              out cells (descriptive); a check of the natural-recovery curve against the never arm; actions by
-             fault type; the deadline curve (60 to 600 s); time to recovery and action cost (Hajek).
+             fault type; the deadline curve (60 to 480 s); time to recovery and action cost (Hajek).
   Transport  optional re-weighting to named duration mixes inside 90 to 510 s (sensitivity analysis, with
              effective sample size; never outside the experiment's durations).
 """
@@ -53,7 +53,7 @@ from pathlib import Path
 
 import numpy as np
 
-H_GRID = np.arange(60, 601, 30)       # descriptive deadline curve only; the tested deadlines stay HS
+H_GRID = np.arange(60, 481, 30)       # descriptive deadline curve only (to 480 s, the last confirmable recovery)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -69,7 +69,8 @@ B_EVAL = 2000
 KAPPA = 0.02
 DELTA = 0.05
 ALPHA = 0.05
-T_MAX = 600.0
+T_MAX = 600.0             # end of observation
+T_OBS = 480.0             # last recovery start that can be confirmed (T_MAX - the 120 s recovery window)
 COST_WINDOW_S = 120.0
 NA = len(ARMS)
 PRIMARY_GATE = "obs"      # the gate learns only from observables (no fault duration, no duration distribution)
@@ -383,7 +384,7 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
     sec = {}
     for p in pol:
         row = {}
-        for nm, x in (("time_to_recovery_s", np.minimum(T["rs"], T_MAX)), ("pods_new", T["pods_new"]),
+        for nm, x in (("time_to_recovery_s", np.minimum(T["rs"], T_OBS)), ("pods_new", T["pods_new"]),
                       ("restarts", T["restarts"]), ("bad_rounds_after_action", T["bad_after"])):
             vals = []
             for j in range(len(HS)):
@@ -423,8 +424,8 @@ def analyze(T: dict, seed: int = SEED, agents: dict | None = None, b_gate: int =
         if not nv.any():
             continue
         acted_, rs_, t_ = T["acted"][m].astype(bool), T["rs"][m], T["t"][m]
-        fin = np.isfinite(rs_) & (rs_ <= T_MAX)
-        time_ = np.where(acted_, np.nan_to_num(t_, nan=0.0), np.where(fin, rs_, T_MAX))
+        fin = np.isfinite(rs_) & (rs_ <= T_OBS)
+        time_ = np.where(acted_, np.nan_to_num(t_, nan=0.0), np.where(fin, rs_, T_OBS))
         S_ = _wkm(time_, (~acted_) & fin, tw[m][None, :])[0]
         chk[sname] = {"km_still_down": [float(S_[int(h)]) for h in HS],
                       "never_arm_still_down": [float((tw[nv] * (T["rs"][nv] > h)).sum() / tw[nv].sum()) for h in HS],

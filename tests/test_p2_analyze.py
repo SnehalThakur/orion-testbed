@@ -121,7 +121,7 @@ def test_new_rows_and_descriptive_outputs(sim):
     assert all(v == [0.0, 0.0, 0.0] for v in r["actions_by_type"]["N"].values())
     assert all(v == 1.0 for v in r["actions_by_type"]["A60"]["PFL"])
     cur = r["deadline_curve"]
-    assert cur["H_grid"][0] == 60 and cur["H_grid"][-1] == 600
+    assert cur["H_grid"][0] == 60 and cur["H_grid"][-1] == 480
     for t, row in cur["by_type"].items():
         for arm, ys in row.items():
             assert all(0 <= y <= 1 for y in ys) and all(b >= a - 1e-12 for a, b in zip(ys, ys[1:]))

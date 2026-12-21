@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "testbed"))
 
 T_MAX = 600.0
 OBSERVED_TO_S = T_MAX - 10.0
-MAX_GAP_S = 10.0              # probes run every 2 s; a longer gap means rounds were lost
+MAX_GAP_S = 12.0              # protocol timing.max_gap_s: a round may take its 8 s timeout plus the 2 s interval
 MAX_LAG_S = 30.0              # assigned time to executed action (the 60 s decision waits up to 20 s for the snapshot)
 
 

@@ -144,7 +144,10 @@ def model_pd(params, d):
 
 
 # ---------------------------------------------------------------- observable-only gate (pre-freeze fix, 18 Dec 2026)
-T_MAX = 600.0                                   # end of observation (s); recovery later than this is censored
+T_MAX = 600.0                                   # end of observation (s)
+T_OBS = 480.0                                   # last recovery start that can be confirmed: a recovery counts only
+                                                # after 120 s of good rounds (protocol timing.window_w_s), and
+                                                # observation ends at 600 s; later recoveries are censored here
 X_GRID = np.arange(0, int(T_MAX) + 1, dtype=float)
 
 
@@ -174,11 +177,11 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
     ran, and the recovery start time. The fault duration d and its design distribution are NOT used.
 
     Natural recovery T_nat: observed when no action ran (the never arm, and every arm that recovered before its
-    time); censored at the action time when an action ran; censored at T_MAX when no recovery was seen. Its
+    time); censored at the action time when an action ran; censored at T_OBS (480 s) when no recovery was seen. Its
     survival S(x) is a weighted Kaplan-Meier estimate (valid because the arm is randomised).
     Action: an action at t on a still-failing service makes it recover by t + y with probability
         1 - (1 - Q(y)) * S(t + y) / S(t)            (cure by the action, or natural recovery, independently)
-    so Q(y) = 1 - sum[1{rs > t + y}] / sum[S(t + y) / S(t)] over acted episodes with t + y <= T_MAX (a ratio
+    so Q(y) = 1 - sum[1{rs > t + y}] / sum[S(t + y) / S(t)] over acted episodes with t + y <= T_OBS (a ratio
     estimator pooled over all action times), made non-decreasing in y and capped at 1. Q may be NEGATIVE: an
     action that delays a recovery which was about to happen (for example by resetting readiness) shows up as
     fewer recoveries than natural recovery alone would give, so the model can predict harm as well as help.
@@ -190,9 +193,9 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
     n = len(a)
     w = np.ones((1, n)) if w is None else np.atleast_2d(np.asarray(w, float))
     B = w.shape[0]
-    fin = np.isfinite(rs) & (rs <= T_MAX)
+    fin = np.isfinite(rs) & (rs <= T_OBS)
     tt = np.where(acted, np.nan_to_num(t, nan=0.0), 0.0)
-    time = np.where(acted, tt, np.where(fin, rs, T_MAX))
+    time = np.where(acted, tt, np.where(fin, rs, T_OBS))
     event = (~acted) & fin
     S = _wkm(time, event, w)
     dl = np.where(acted, tt - np.where(a >= NEVER, 0.0, a), 0.0)
@@ -204,7 +207,7 @@ def model_obs(rows: dict, w: np.ndarray | None = None) -> tuple:
     if len(ia):
         S_t = _at(S, tt[ia])                                       # (B, m)
         for k, y in enumerate(ys):
-            ok = tt[ia] + y <= T_MAX
+            ok = tt[ia] + y <= T_OBS
             if not ok.any() or y <= 0:
                 continue
             S_ty = _at(S, tt[ia] + y)

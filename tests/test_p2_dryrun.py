@@ -47,3 +47,11 @@ def test_failed_reset_is_kept_and_checked():
             {**_rec(e[3], [], up=True), "stop_session": True}]
     r = C.check(recs, SCHED)
     assert r["failures"] == [] and any("reset_failed" in n for n in r["notes"])
+
+
+def test_gap_rule_follows_the_protocol():
+    e = SCHED["sessions"][0]["episodes"]
+    ok = [_rec(e[0], [61.5], gap=10.1), _rec(e[1], gap=10.1), _rec(e[2], [181.0]), _rec(e[3], [], up=True)]
+    assert C.check(ok, SCHED)["failures"] == []                     # an 8 s round timeout plus 2 s is allowed
+    bad = [_rec(e[0], [61.5], gap=13.0), _rec(e[1]), _rec(e[2], [181.0]), _rec(e[3], [], up=True)]
+    assert any("probe gap" in f for f in C.check(bad, SCHED)["failures"])

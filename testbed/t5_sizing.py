@@ -111,7 +111,8 @@ def simulate(p: dict, cls: np.ndarray, d: np.ndarray, a: np.ndarray, u: np.ndarr
         rs = np.where(acted, np.where(cure, t + R, np.maximum(tnat, t + R)), tnat)
     else:
         rs = np.where(acted & cure, np.minimum(tnat, t + R), tnat)
-    rs = np.where(rs > T_MAX, np.inf, rs)
+    last = p.get("confirm_last_s", T_MAX)          # 480 s matches the runner (a recovery needs 120 s of good rounds);
+    rs = np.where(rs > last, np.inf, rs)            # the default 600 s keeps the stored T5 runs reproducible
     return {"rs": rs, "acted": acted, "t": np.where(acted, t, np.nan)}
 
 
