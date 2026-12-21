@@ -391,11 +391,38 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
     pending = None                               # timed action still to come: its time in s
 
     def act_now(t_rel, reason_if_up):
-        up_now = sli_up(rec["samples"], tm["up_at_decision_rounds"], sl["expected_codes"],
-                        sl["p1_targets"] if sl.get("primary", "p2") == "p1" else None)
-        rec["up_at_action"] = up_now
-        if up_now and not dry:
-            event("no_action", t=round(t_rel, 2), reason=reason_if_up)
+        assigned = float(ep["action_at_s"])
+        n = tm["up_at_decision_rounds"]
+        exp = sl["expected_codes"]
+        subset = sl["p1_targets"] if sl.get("primary", "p2") == "p1" else None
+        recent = rec["samples"][-n:]
+        now = time.time() - t0
+        budget = tm["max_gap_s"]  # development proposal: also caps lateness
+        age = now - dispatch_probe_start if dispatch_probe_start is not None else None
+        audit = dict(assigned_s=assigned, checked_s=now, lag_s=now-assigned,
+                     newest_probe_age_upper_s=age, sample_times=[r[0] for r in recent])
+        reason = None
+        if dry:
+            reason = "dry_run"
+        elif not (0 <= now-assigned <= budget):
+            reason = "outside_dispatch_window"
+        elif len(recent) != n or age is None or not (0 <= age <= budget) or any(
+                not (0 < b[0]-a[0] <= budget) for a,b in zip(recent,recent[1:])):
+            reason = "incomplete_or_stale_probe_window"
+        elif any(len(r[2]) != len(sl["targets"]) or any(
+                not (str(v).isascii() and str(v).isdigit() and 100 <= int(v) <= 599)
+                for v in r[2][:subset]) for r in recent):
+            reason = "unresolved_probe"
+        else:
+            up = sli_up(recent, n, exp, subset)
+            rec["up_at_action"] = up
+            if up:
+                reason = reason_if_up
+            elif p2_probe.round_ok(recent[-1][2],exp,subset):
+                reason = "possible_recovery"  # do not restart during an improving window
+        event("dispatch_check", **audit, reason=reason or "eligible")
+        if reason:
+            event("no_action", t=round(now, 2), reason=reason)
             return
         act = undo_to_revision(spec["action"], pre_rev)
         ta = time.time() - t0
@@ -430,7 +457,7 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
                 if at is None:
                     event("no_action", t=round(time.time() - t0, 2), reason="assigned never")
                 elif at <= tm["t_action_s"]:
-                    act_now(time.time() - t0, "sli_up_at_action_time")
+                    pending = float(at)
                 else:
                     pending = float(at)
                     event("action_scheduled", t=round(time.time() - t0, 2), at=at)
@@ -444,13 +471,15 @@ def run_episode(cfg: dict, ep: dict, dry: bool = False) -> dict:
             else:
                 event("no_action", t=round(time.time() - t0, 2),
                       reason="assigned no_action" if ep["arm"] != "action" else "sli_up_at_decision")
-        if pending is not None and (t >= pending or dry):
-            act_now(time.time() - t0, "sli_up_at_action_time")
-            pending = None
         if dry:
             break
+        dispatch_probe_start = time.time() - t0
         ok, codes = p2_probe.probe_round(cfg, dry)
-        rec["samples"].append([round(time.time() - t0, 2), ok, codes])
+        probe_end = time.time() - t0
+        rec["samples"].append([round(probe_end, 2), ok, codes])
+        if pending is not None and dispatch_probe_start >= pending:
+            act_now(probe_end, "sli_up_at_action_time")
+            pending = None
         time.sleep(sl["probe_interval_s"])
     rec["observe_end_s"] = round(time.time() - t0, 2)
     # 4a. cost of the action, measured in every arm: every pod in the namespace at the end of observation
