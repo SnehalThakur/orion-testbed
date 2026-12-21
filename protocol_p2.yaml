@@ -1,6 +1,6 @@
-# ORION Phase 2, main study of Paper 2 (plan sections 14 and 18 to 20). DRAFT, 15 Dec 2026. NOT FROZEN.
-# Frozen at the git commit that precedes its first episode, after OSF registration; its SHA-256 is in every
-# episode file. Approved design (Sonu, 14 Dec 2026): the arm is the action time, 60 to 420 s in steps of 60 s,
+# ORION Phase 2, main study of Paper 2 (plan sections 14 and 18 to 20). FROZEN 22 Dec 2026 for OSF
+# registration, after the session-1 dry run (run 50814037441, data not used). Drafted 15 Dec 2026. Its SHA-256
+# is in the schedule and in every episode file; any later change is a reported deviation. Approved design (Sonu, 14 Dec 2026): the arm is the action time, 60 to 420 s in steps of 60 s,
 # or never; 15 episodes per fault type and action time; fault duration drawn per episode, uniform on whole
 # seconds 90 to 510, fixed in the schedule before any episode runs and never shown to any policy.
 #
@@ -11,7 +11,7 @@
 # recorded at the end of observation, to measure the cost of an action (pods replaced, restarts).
 # Classes, actions, SLI, timing, outcome definition, D1 and reset: unchanged from protocol_t4b.yaml.
 # T4 and T4b pilot episodes never enter the main study.
-protocol_version: "P2-main-draft-1"
+protocol_version: "P2-main-1"
 namespace: boa
 probe_pod: sli-probe
 out_dir: runs_p2
