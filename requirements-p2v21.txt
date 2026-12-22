@@ -1,0 +1,5 @@
+# Paper 2, protocol v2.1 modules (p2v21_*). Versions as in the laptop venv that ran the tests (Dec 2026).
+numpy==2.2.6
+scipy==1.15.3
+PyYAML==6.0.3
+pytest
