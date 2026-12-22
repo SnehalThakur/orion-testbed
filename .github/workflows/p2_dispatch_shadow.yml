@@ -1,0 +1,38 @@
+name: P2 dispatch shadow pair
+on:
+  push:
+    branches: [orion-dev-dispatch-shadow-01]
+    paths: ['.github/workflows/p2_dispatch_shadow.yml','testbed/p2_dispatch_shadow.py']
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [recovered, persistent]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ORION_KUBE_CONTEXT: kind-orion-p0
+      OUT: out
+      COREDNS_REPLICAS: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: |
+          mkdir -p out
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          bash testbed/setup.sh
+      - run: sleep 120
+      - run: python testbed/p2_dispatch_shadow.py ${{ matrix.case }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dispatch-shadow-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dispatch-evidence/
+          if-no-files-found: warn
+          retention-days: 7
