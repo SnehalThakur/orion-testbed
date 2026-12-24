@@ -1,0 +1,39 @@
+name: Collect agent artifacts
+# Gathers every artifact of one "LLM agents (CPU)" run into a single artifact, so the results can be
+# downloaded in one click. It only copies files: it runs no model and changes nothing in the repo.
+# Added 24 Dec 2026, after registration, as a convenience; the frozen study code is unchanged.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the LLM agents (CPU) run (the number in its web address)"
+        required: true
+      name:
+        description: "Short name for the combined artifact, e.g. qwen25, nemotron, qwen3, deepseek"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: agents-${{ inputs.run_id }}-*
+          path: all
+      - name: List what was collected
+        run: |
+          n=$(find all -mindepth 1 -maxdepth 1 -type d | wc -l)
+          echo "artifacts collected: $n" | tee all/COLLECTED.txt
+          echo "source run: ${{ inputs.run_id }}" | tee -a all/COLLECTED.txt
+          find all -name '*.jsonl' ! -name 'repeat__*' | sort | tee -a all/COLLECTED.txt
+          (cd all && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agents-all-${{ inputs.name }}-${{ inputs.run_id }}
+          path: all/
+          retention-days: 30
