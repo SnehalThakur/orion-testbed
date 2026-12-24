@@ -1,0 +1,11 @@
+{
+  "purpose": "smoke run: checks the whole pipeline on GitHub in about 15 minutes; not for the sample-size rule",
+  "m": 15,
+  "n": 2,
+  "parts": 1,
+  "scenarios": ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9"],
+  "b_gate": 50,
+  "b_eval": 200,
+  "n_perm": 199,
+  "seed0": 1000
+}

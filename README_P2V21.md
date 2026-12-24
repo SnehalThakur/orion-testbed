@@ -1,6 +1,9 @@
-# Paper 2, protocol v2.1: code (patch 2)
+# Paper 2, protocol v2.2 line: code (branch v21)
 
-These files implement protocol v2.1 ("ORION Paper 2: protocol v2.1", the doc) as **new modules only**.
+These files implement protocol v2.2 ("ORION Paper 2: protocol v2.2", the doc) as **new modules only**.
+They live on branch `v21` only. Nothing here goes to `main`. Every output name carries `v22` (`runs_t5v22`,
+`t5v22_*.jsonl`, workflow "P2v22 T5", artifacts `p2v22-t5-*`), so that nothing mixes with the other Paper 2
+line (`protocol_p2.yaml`, `runs_p2`, the `p2_*` workflows).
 No existing file is changed and no existing module is imported (a test checks this). The design work of
 18–19 Dec in `p2_policy.py`, `p2_analyze.py`, `t5_sizing.py` and `protocol_p2.yaml` is untouched. Which
 line becomes Paper 2 is decided later, with Dr Jain.
@@ -18,14 +21,25 @@ and no longer editing `p2_episode.py`. Do not apply patch 1 as well.
 | `testbed/p2v21_analysis.py` | §5–7, 9, 10 | Outcome codes; DR with e = 1/8; H3 on frozen policies (holdout); wild cluster bootstrap; missing-data bounds; certification; RQ1 and H1a; randomisation test; cross-fitted values; RQ4 two-way scoring; Fréchet bounds |
 | `testbed/p2v21_truthsim.py` | §8.1, §11 | Known-truth simulator; whole simulated studies; scenarios S0–S9; Monte Carlo truth with common random numbers; S5 calibration |
 | `testbed/p2v21_t5.py` | §11 | T5 driver (time, run, rule); every Section 11 measure; the sample-size rule |
-| `tests/test_p2v21_*.py` | | 45 tests |
+| `tests/test_p2v21_*.py` | | 47 tests |
 | `requirements-p2v21.txt` | | numpy 2.2.6, scipy 1.15.3, PyYAML 6.0.3 |
-| `.github/workflows/p2v21_t5.yml` | §11 | T5 on GitHub runners, one m per run |
+| `.github/workflows/p2v22_t5.yml` | §11 | T5 on GitHub runners, started by pushing `t5v22_request.json` to `v21` |
+| `testbed/p2v22_t5_plan.py` | §11 | Reads and checks the request file, builds the job matrix |
+| `t5v22_request.json` | §11 | What T5 runs; as committed, the 15-minute smoke run |
 
 Run the tests: `PYTHONPATH=. python -m pytest -q tests/test_p2v21_*.py`
 
-Run T5 (not on the laptop): push, then Actions → p2v21 T5 → m = 15. If the rule fails at 15, run m = 20 and
-put both runs' artifacts in one folder before `python testbed/p2v21_t5.py rule --out <folder>`.
+Run T5 (never on the laptop). GitHub's "Run workflow" button works only for workflows on the default branch,
+so this one starts when `t5v22_request.json` is pushed to `v21`:
+
+1. Smoke run: push the file as committed (n = 2, small bootstrap sizes; 10 jobs, about 15 minutes).
+2. Full run: set `"n": 200, "parts": 10, "b_gate": 2000, "b_eval": 2000, "n_perm": 2000` and push (100 jobs,
+   at most 10 at a time, 4 processes each; roughly 5 hours).
+3. If the rule fails at m = 15, the same with `"m": 20`. Combine runs with
+   `python testbed/p2v21_t5.py rule --out <folder1> --out <folder2>`; a study seen twice is counted once.
+4. At the chosen m: `"n": 1000, "scenarios": ["S5", "S7"]` (protocol Section 11).
+
+Each run's summary is the artifact `p2v22-t5-<tag>-summary`.
 
 ## Not in this patch
 

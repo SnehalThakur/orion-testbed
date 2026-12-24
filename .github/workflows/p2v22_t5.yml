@@ -1,0 +1,88 @@
+# Paper 2, v2.2 line only: the T5 simulation study (protocol Section 11). Lives on branch v21, never on main.
+#
+# How to start a run: edit t5v22_request.json on branch v21 and push it. GitHub's "Run workflow" button only
+# works for workflows on the default branch, so this workflow starts on a push of that file instead.
+#   smoke run (first): {"m":15,"n":2,"parts":1,"b_gate":50,"b_eval":200,"n_perm":199,...}  about 15 minutes
+#   full run:          {"m":15,"n":200,"parts":10,"b_gate":2000,"b_eval":2000,"n_perm":2000,...}
+#   then at the chosen m: {"n":1000,"scenarios":["S5","S7"],...}
+# Each job runs 4 processes (GitHub's public-repository runners have 4 vCPU). At most 10 jobs run at once,
+# leaving room under the account's limit of 20 for other work. Nothing here touches main, runs_p2 or any
+# p2_* file, and nothing runs on the laptop.
+name: P2v22 T5
+on:
+  push:
+    branches: [v21]
+    paths: ["t5v22_request.json"]
+concurrency:
+  group: p2v22-t5
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      m: ${{ steps.p.outputs.m }}
+      parts: ${{ steps.p.outputs.parts }}
+      args: ${{ steps.p.outputs.args }}
+      tag: ${{ steps.p.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 testbed/p2v22_t5_plan.py t5v22_request.json >> "$GITHUB_OUTPUT"
+  t5:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-p2v21.txt
+      - run: nproc | tee nproc.txt; lscpu | grep 'Model name' | tee cpu.txt
+      - name: four processes, one sub-part each
+        run: |
+          P=${{ matrix.part }}; K=${{ needs.plan.outputs.parts }}
+          for i in 0 1 2 3; do
+            PYTHONPATH=. python testbed/p2v21_t5.py run --scenario ${{ matrix.scenario }} ${{ needs.plan.outputs.args }} \
+              --part $((4*(P-1)+i+1))/$((4*K)) --out runs_t5v22 > log_$i.txt 2>&1 &
+          done
+          wait
+          tail -n 3 log_*.txt
+          ls runs_t5v22
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2v22-t5-${{ needs.plan.outputs.tag }}-${{ matrix.scenario }}-p${{ matrix.part }}
+          path: |
+            runs_t5v22/
+            log_*.txt
+            cpu.txt
+  rule:
+    needs: [plan, t5]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-p2v21.txt
+      - uses: actions/download-artifact@v4
+        with:
+          path: runs_t5v22
+          pattern: p2v22-t5-${{ needs.plan.outputs.tag }}-*
+          merge-multiple: true
+      - run: PYTHONPATH=. python testbed/p2v21_t5.py rule --out runs_t5v22
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2v22-t5-${{ needs.plan.outputs.tag }}-summary
+          path: runs_t5v22/t5v22_summary.json

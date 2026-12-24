@@ -1,5 +1,6 @@
 """Protocol v2.1, Sections 5-7 and 10: outcome codes, the doubly robust estimator, H3 on frozen policies,
 RQ1, two-way scoring, harm bounds, and the S5 / S7 constructions used by T5."""
+import json
 import math
 import sys
 from pathlib import Path
@@ -160,3 +161,17 @@ def test_tau_method_rule_picks_an_eligible_method_closest_to_095():
     assert meth == "wild"
     summ = {f"{sc}_m15": scen({"session": 0.85, "refit": 0.86, "wild": 0.90, "cr1t": 0.92}) for sc in T5.RULE_SCEN}
     assert T5.tau_method(summ, 15)[0] is None
+
+
+def test_t5_plan_reads_the_request_and_refuses_typos():
+    import p2v22_t5_plan as PL
+    out = PL.plan({"m": 15, "n": 200, "parts": 10})
+    assert len(json.loads(out["matrix"])["include"]) == 100 and out["tag"] == "m15-n200-b2000"
+    for bad in ({"m": 16, "n": 2}, {"m": 15, "n": 2, "scenarios": ["S10"]}, {"m": 15, "n": 2, "parts": 30}):
+        with pytest.raises(SystemExit):
+            PL.plan(bad)
+
+
+def test_t5_request_file_on_the_branch_is_the_smoke_run():
+    req = json.loads((ROOT / "t5v22_request.json").read_text())
+    assert req["n"] == 2 and req["b_gate"] < 2000      # a full run is started only by editing this file

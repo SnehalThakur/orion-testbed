@@ -1,10 +1,12 @@
 """Protocol v2.1, Section 11: the T5 re-run. Runs the real v2.1 analysis code end to end on simulated studies.
 
     python testbed/p2v21_t5.py time  --scenario S0 --m 15                 # time one study first (Section 11)
-    python testbed/p2v21_t5.py run   --scenario S0 --m 15 --n 200 --out runs_t5v21 [--part k/K] [--b-gate 2000]
-    python testbed/p2v21_t5.py rule  --out runs_t5v21                       # apply the sample-size rule
+    python testbed/p2v21_t5.py run   --scenario S0 --m 15 --n 200 --out runs_t5v22 [--part k/K] [--b-gate 2000]
+    python testbed/p2v21_t5.py rule  --out runs_t5v22 [--out more_folders]  # apply the sample-size rule
 
 Runs on a GitHub runner or in the cloud, never on the laptop (protocol Section 11). One JSON line per study.
+Output names carry "v22" (files t5v22_*.jsonl, folder runs_t5v22) so that they never mix with the other Paper 2
+line's outputs. On GitHub it is started by .github/workflows/p2v22_t5.yml (branch v21 only).
 
 Per study, both bound forms (perc, basic) are scored from the same fitted models and bootstrap draws
 (p2v21_gate.rechoose). Recorded measures (Section 11):
@@ -189,7 +191,7 @@ def cmd_run(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     k, K = _parse_part(a.part)
-    f = out / f"t5v21_{a.scenario}_m{a.m}_part{k}of{K}.jsonl"
+    f = out / f"t5v22_{a.scenario}_m{a.m}_part{k}of{K}.jsonl"
     seeds = [a.seed0 + i for i in range(a.n) if i % K == k - 1]
     with f.open("a") as fh:
         for sd in seeds:
@@ -329,10 +331,24 @@ def size_rule(summ: dict) -> dict:
 
 
 def cmd_rule(a):
-    rows = [json.loads(l) for f in sorted(Path(a.out).glob("t5v21_*.jsonl")) for l in f.read_text().splitlines() if l]
+    """Summarise every t5v22_*.jsonl under the given folders (several runs, e.g. m = 15 and m = 20, may be combined;
+    a study seen twice, same scenario, m and seed, is counted once)."""
+    seen, rows = set(), []
+    for folder in a.out_all:
+        for f in sorted(Path(folder).rglob("t5v22_*.jsonl")):
+            for l in f.read_text().splitlines():
+                if not l:
+                    continue
+                r = json.loads(l)
+                key = (r["scenario"], r["m"], r["seed"], r.get("b_gate"), r.get("b_eval"))
+                if key not in seen:
+                    seen.add(key)
+                    rows.append(r)
     summ = summarise(rows)
     dec = size_rule(summ)
-    (Path(a.out) / "t5v21_summary.json").write_text(json.dumps({"summary": summ, "rule": dec}, indent=1))
+    dec["n_studies"] = {k: sum(1 for r in rows if f"{r['scenario']}_m{r['m']}" == k) for k in summ}
+    dec["bootstrap_sizes"] = sorted({(r.get("b_gate"), r.get("b_eval"), r.get("n_perm")) for r in rows})
+    (Path(a.out_all[0]) / "t5v22_summary.json").write_text(json.dumps({"summary": summ, "rule": dec}, indent=1))
     print(json.dumps(dec, indent=1))
     return 0
 
@@ -348,8 +364,11 @@ def main(argv=None) -> int:
     ap.add_argument("--b-gate", dest="b_gate", type=int, default=G.B_GATE)
     ap.add_argument("--b-eval", dest="b_eval", type=int, default=AN.B_EVAL)
     ap.add_argument("--n-perm", dest="n_perm", type=int, default=2000)
-    ap.add_argument("--out", default="runs_t5v21")
+    ap.add_argument("--out", action="append", default=None,
+                    help="output folder (run); folder(s) to summarise (rule); default runs_t5v22")
     a = ap.parse_args(argv)
+    a.out_all = a.out or ["runs_t5v22"]
+    a.out = a.out_all[0]
     return {"time": cmd_time, "run": cmd_run, "rule": cmd_rule}[a.cmd](a)
 
 
