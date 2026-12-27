@@ -19,6 +19,9 @@ on:
       settle_s:
         description: "Wait after setup before the session (s)"
         default: "120"
+      x0_only:
+        description: "true = build the testbed and run the start check X0 only, no episode (harness and image-pull check)"
+        default: "false"
 permissions:
   contents: read
 jobs:
@@ -34,6 +37,7 @@ jobs:
           STUDY: ${{ inputs.study }}
           SESSIONS_IN: ${{ inputs.sessions }}
           START_AT: ${{ inputs.start_at }}
+          X0_ONLY: ${{ inputs.x0_only }}
         run: |
           python3 - <<'PY'
           import json, os, re, sys
@@ -48,6 +52,8 @@ jobs:
           bad = [x for x in s if not 1 <= x <= n]
           if not s or bad or len(set(s)) != len(s) or re.sub(r"[\d\s,\[\]]", "", raw):
               sys.exit(f"sessions must be numbers 1 to {n}, each once; got {raw!r}")
+          if os.environ["X0_ONLY"].strip() not in ("true", "false"):
+              sys.exit("x0_only must be true or false")
           if os.environ["START_AT"].strip() != "1" and len(s) != 1:
               sys.exit("start_at other than 1 is for resuming one session only")
           print(study, proto, sched, "sessions", s)
@@ -106,13 +112,15 @@ jobs:
           bin/kubectl version > "$OUT/kubectl_server_version.txt" 2>&1 || true
 
       - name: Settle
+        if: inputs.x0_only != 'true'
         run: sleep "${{ inputs.settle_s }}"
 
       - name: Session ${{ matrix.session }}
         run: |
           echo "session_start $(date -u +%s)" >> "$OUT/setup_times.txt"
+          X0=""; [ "${{ inputs.x0_only }}" = "true" ] && X0="--x0-only"
           python testbed/s2_session.py --protocol "$PROTOCOL" --schedule "$SCHEDULE" --session "${{ matrix.session }}" \
-            --start-at "${{ inputs.start_at }}" 2>&1 | tee "$OUT/session_${{ matrix.session }}_console.txt"
+            --start-at "${{ inputs.start_at }}" $X0 2>&1 | tee "$OUT/session_${{ matrix.session }}_console.txt"
           rc=${PIPESTATUS[0]}
           echo "session_end $(date -u +%s)" >> "$OUT/setup_times.txt"
           exit $rc
@@ -140,6 +148,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4 (resolved 9 Dec 2026)
         if: always()
         with:
-          name: s2-${{ inputs.study }}-s${{ matrix.session }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: s2-${{ inputs.study }}${{ inputs.x0_only == 'true' && '-x0' || '' }}-s${{ matrix.session }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
           retention-days: 3   # public repo: download at once, then the copy in runs_*/ is the record

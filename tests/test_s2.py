@@ -57,7 +57,10 @@ def test_pilot_differs_from_main_only_where_stated():
     m = yaml.safe_load((ROOT / "protocol_s2.yaml").read_text())
     p = yaml.safe_load((ROOT / "protocol_s2_pilot.yaml").read_text())
     for k in set(m) | set(p):
-        if k not in ("protocol_version", "out_dir", "out_prefix", "design"):
+        if k == "testbed":
+            pinned = {x for x in m[k] if x.endswith("_sha256")}
+            assert {x: v for x, v in m[k].items() if x not in pinned} == p[k]
+        elif k not in ("protocol_version", "out_dir", "out_prefix", "design"):
             assert m.get(k) == p.get(k), k
     assert p["design"]["classes"] == m["design"]["classes"]
 
@@ -170,3 +173,20 @@ def test_manifest_pins_required_for_every_image():
     pins = {"docker.io/yg397/openresty-thrift:xenial": "docker.io/yg397/openresty-thrift:xenial@sha256:" + "a" * 64}
     with pytest.raises(SystemExit):
         sn_manifests.patch(_rendered(), pins)
+
+
+def test_pinned_files_match_protocol():
+    cfg = yaml.safe_load((ROOT / "protocol_s2.yaml").read_text())
+    assert hashlib.sha256((ROOT / "testbed/sn_image_pins.txt").read_bytes()).hexdigest() == cfg["testbed"]["image_pins_sha256"]
+    assert hashlib.sha256((ROOT / cfg["reset"]["reference"]).read_bytes()).hexdigest() == cfg["testbed"]["reference_sha256"]
+    pins = sn_manifests.load_pins(str(ROOT / "testbed/sn_image_pins.txt"))
+    assert len(pins) == 5 and all(b.startswith(a + "@sha256:") for a, b in pins.items())
+    ref = json.loads((ROOT / cfg["reset"]["reference"]).read_text())
+    assert len(ref) == 26 and "loadgenerator" in ref and "nginx-thrift" in ref
+
+
+def test_pilot_schedule_and_records_unchanged():
+    # the pilot ran with these exact files (run 52064601664)
+    assert sha("protocol_s2_pilot.yaml").startswith("da9a155bdf03")
+    sched = json.loads((ROOT / "schedule_s2_pilot.json").read_text())
+    assert sched["protocol_sha256"].startswith("da9a155bdf03")

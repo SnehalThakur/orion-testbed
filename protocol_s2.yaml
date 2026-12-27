@@ -1,7 +1,10 @@
 # ORION Paper 2, Study 2: pre-registered replication of the main study (protocol_p2.yaml, P2-main-1) on a
-# second application, DeathStarBench Social Network. DRAFT, 27 Dec 2026: not to be run before it is frozen and
-# registered on OSF, after the pilot (protocol_s2_pilot.yaml). Its SHA-256 is in the schedule and in every
-# episode file; any later change is a reported deviation.
+# second application, DeathStarBench Social Network. S2-main-1, 28 Dec 2026, after the pilot (protocol_s2_pilot.yaml,
+# run 52064601664: 14 of 14 episodes valid). Frozen once the start-check-only run passes on all 38 sessions; then
+# registered on OSF (addendum to P2-main-1) before any Study 2 episode and before the one-time Study 1 analysis.
+# Its SHA-256 is in the schedule and in every episode file; any later change is a reported deviation.
+# Changes from the pilot protocol: protocol_version, out_dir, out_prefix, design (full size), and the two SHA-256
+# values under testbed (image pins and the X0a reference, both made from the pilot's records).
 #
 # What is the same as Study 1, by construction: the episode runner (orion_pilot/p2_episode.py, unchanged), the
 # analysis (testbed/p2_analyze.py with p2_policy.py and p2_scrub.py, unchanged, the same seeds, folds, bootstrap
@@ -16,7 +19,7 @@
 # Shared-symptom pair (new in Study 2): NPC and NPH are both network partitions, so in both every pod stays
 # Ready and the gate sees the same symptom (all_ready), but they break different paths and their runbook
 # actions restart different deployments. The gate must choose one waiting time for both.
-protocol_version: "S2-draft-1"
+protocol_version: "S2-main-1"
 namespace: sn
 probe_pod: sli-probe
 out_dir: runs_s2
@@ -32,6 +35,8 @@ testbed:
   data: "social graph socfb-Reed98 (962 users) by the upstream init script, then 2 seed posts per user (testbed/sn_seed_posts.py)"
   load: "testbed/sn_loadgen.yaml, about 2 requests per second (6 home-timeline reads, 3 user-timeline reads, 1 compose per 10)"
   runner: "GitHub-hosted ubuntu-24.04, standard 4 vCPU / 16 GB (public repo); hardware recorded per job"
+  image_pins_sha256: "8278b8e6088252c26ae34bf35d4605f1f4ae103f82f220f849d341604c6d7277"   # testbed/sn_image_pins.txt (checked by s2_session.py)
+  reference_sha256: "2ca77154baa8e9bea76e34c85e8551f77d15e4e3712e6076d20e03e1aad5cb00"    # golden_store/sn-reference/spec_hashes.json (X0a)
 
 sli:
   primary: p2                             # all targets; p1 = the two read paths

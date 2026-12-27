@@ -1,6 +1,6 @@
 {
- "protocol_version": "S2-draft-1",
- "protocol_sha256": "08f369858172e5c4d4a9bfa070d148f9badd016f75fe9aea49fff86129dc3f0f",
+ "protocol_version": "S2-main-1",
+ "protocol_sha256": "94f7f6a76a889958fc72a839aeebb5fe3be516506eaf81a9109b3507bcc4ca50",
  "seed": 20261227,
  "sessions": [
   {

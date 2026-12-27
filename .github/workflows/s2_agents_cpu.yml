@@ -1,0 +1,146 @@
+# Study 2: the LLM agents of Study 1 on the Social Network session archives (CPU only; free for public repositories).
+# Identical to agents_cpu.yml except: the module is orion_pilot.s2_agent (Study 1's p2_agent with the application
+# named in the system prompt), and the form defaults are the main-run settings (folder runs_s2, all archives,
+# limit 0, no repeat check), so a run started with the defaults is a usable run.
+name: S2 LLM agents (CPU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder with session archives and SHA256SUMS.txt"
+        default: "runs_s2"
+      archives:
+        description: "Archive names separated by commas, or all"
+        default: "all"
+      model:
+        description: "Ollama model tag"
+        default: "qwen2.5:7b"
+      think:
+        description: "none, true (record a thinking model's reasoning) or false (ask it not to think)"
+        default: "none"
+      limit:
+        description: "Episodes per archive (0 = all)"
+        default: "0"
+      repeat_check:
+        description: "Run the first 3 episodes a second time and compare the answers"
+        default: "false"
+      num_thread:
+        description: "CPU threads for the model (empty = Ollama default)"
+        default: "4"
+      num_ctx:
+        description: "Context window in tokens (prompt + answer; a thinking model needs more)"
+        default: "6144"
+      parts:
+        description: "Jobs per archive (split a slow model's archive so each job stays under 6 h)"
+        default: "1"
+
+permissions:
+  contents: read
+
+env:
+  OLLAMA_VERSION: "0.40.22"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          FOLDER: ${{ inputs.folder }}
+          ARCH: ${{ inputs.archives }}
+          PARTS: ${{ inputs.parts }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          f = pathlib.Path(os.environ["FOLDER"])
+          listed = [l.split()[-1] for l in (f / "SHA256SUMS.txt").read_text().splitlines() if l.strip()]
+          want = listed if os.environ["ARCH"].strip() == "all" else [a.strip() for a in os.environ["ARCH"].split(",") if a.strip()]
+          bad = [a for a in want if a not in listed]
+          if bad or not want:
+              raise SystemExit(f"archives not in {f}/SHA256SUMS.txt: {bad}")
+          n = int(os.environ["PARTS"])
+          if not 1 <= n <= 8:
+              raise SystemExit("parts must be 1 to 8")
+          jobs = [{"archive": a, "part": f"{k}/{n}"} for a in want for k in range(1, n + 1)]
+          if len(jobs) > 256:
+              raise SystemExit(f"{len(jobs)} jobs: GitHub allows 256 per matrix")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("jobs=" + json.dumps(jobs) + "\n")
+          PY
+
+  agents:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record runner
+        run: |
+          mkdir -p out
+          { date -u; uname -a; nproc; free -g; lscpu | grep -E 'Model name|^CPU\(s\)'; sha256sum orion_pilot/p2_agent.py orion_pilot/p2_scrub.py orion_pilot/s2_agent.py orion_pilot/s2_sn.py; } | tee out/runner.txt
+      - name: Install Ollama ${{ env.OLLAMA_VERSION }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION="$OLLAMA_VERSION" sh
+          sudo systemctl stop ollama || true
+          ollama --version | tee -a out/runner.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-${{ env.OLLAMA_VERSION }}-${{ inputs.model }}
+      - name: Start Ollama and pull the model
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          nohup ollama serve > out/ollama.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"   # a stray space made Ollama refuse the pull (run 50437679527)
+          echo "model to pull: [$MODEL]" | tee -a out/runner.txt
+          case "$MODEL" in qwen2.5:7b|nemotron-3-nano:4b|qwen3:8b|deepseek-r1:8b) ;;
+            *) echo "model [$MODEL] is not one of the four in protocol_p2.yaml and protocol_s2.yaml" | tee -a out/runner.txt; exit 1;; esac
+          ollama pull "$MODEL"
+          ollama list | tee -a out/runner.txt
+      - name: Run agents
+        env:
+          FOLDER: ${{ inputs.folder }}
+          ARCHIVE: ${{ matrix.archive }}
+          PART: ${{ matrix.part }}
+          MODEL: ${{ inputs.model }}
+          THINK: ${{ inputs.think }}
+          LIMIT: ${{ inputs.limit }}
+          REPEAT: ${{ inputs.repeat_check }}
+          NT: ${{ inputs.num_thread }}
+          CTX: ${{ inputs.num_ctx }}
+        run: |
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"
+          tag=$(echo "$MODEL" | tr ':/' '__')
+          ptag=$(echo "$PART" | sed 's,/,of,')
+          extra=""; [ "$THINK" = "false" ] && extra="--think false"
+          [ -n "$NT" ] && extra="$extra --num-thread $NT"
+          extra="$extra --num-ctx $CTX"
+          [ "$THINK" = "true" ] && extra="$extra --think true"
+          python3 -m orion_pilot.s2_agent run "$FOLDER" --zip "$ARCHIVE" --model "$MODEL" $extra \
+            --part "$PART" --out "out/${tag}__${ARCHIVE%.zip}__${ptag}.jsonl" --limit "$LIMIT" --pause 0 --timeout 3600
+          if [ "$REPEAT" = "true" ]; then
+            python3 -m orion_pilot.s2_agent run "$FOLDER" --zip "$ARCHIVE" --model "$MODEL" $extra \
+              --part "$PART" --out "out/repeat__${tag}__${ARCHIVE%.zip}__${ptag}.jsonl" --limit 3 --pause 0 --timeout 3600
+            python3 - "out/${tag}__${ARCHIVE%.zip}__${ptag}.jsonl" "out/repeat__${tag}__${ARCHIVE%.zip}__${ptag}.jsonl" <<'PY' | tee -a out/runner.txt
+          import json, sys
+          a = {json.loads(l)["episode_id"]: json.loads(l) for l in open(sys.argv[1])}
+          b = [json.loads(l) for l in open(sys.argv[2])]
+          same = [(r["episode_id"], a[r["episode_id"]]["choice"] == r["choice"], a[r["episode_id"]]["response"] == r["response"]) for r in b]
+          print("repeat check (episode, same choice, same text):", same)
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agents-${{ github.run_id }}-${{ strategy.job-index }}
+          path: out/
+          retention-days: 3

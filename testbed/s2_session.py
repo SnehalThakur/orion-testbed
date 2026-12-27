@@ -18,6 +18,7 @@ X0 differs from Study 1 because no data store is restored (see orion_pilot/s2_sn
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -35,6 +36,7 @@ def main() -> int:
     ap.add_argument("--session", type=int, required=True)
     ap.add_argument("--start-at", type=int, default=1, help="first episode index to run (resume only)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--x0-only", action="store_true", help="run the start check X0 on the real cluster, then stop")
     a = ap.parse_args()
 
     A.install()
@@ -67,6 +69,15 @@ def main() -> int:
         save()
 
     note("schedule_ok", protocol_sha256=sha, episodes=[e["episode_id"] for e in episodes])
+    pinned = {k: v for k, v in (cfg.get("testbed") or {}).items() if k.endswith("_sha256")}
+    files = {"image_pins_sha256": "testbed/sn_image_pins.txt", "reference_sha256": cfg["reset"]["reference"]}
+    seen = {k: hashlib.sha256(Path(files[k]).read_bytes()).hexdigest() if Path(files[k]).exists() else None
+            for k in pinned}
+    if seen != pinned:
+        note("stopped", reason="a file the protocol pins by SHA-256 differs", expected=pinned, found=seen)
+        rec["stopped"] = "pinned_file"
+        save()
+        return 2
     A.pin_context(cfg, a.dry_run)
 
     if not a.dry_run:
@@ -100,6 +111,10 @@ def main() -> int:
             rec["stopped"] = "X0"
             save()
             return 1
+        if a.x0_only:
+            rec["x0_only"] = True
+            note("x0_only_done", passed=True)
+            return 0
 
     invalid_run = 0
     for ep in episodes:

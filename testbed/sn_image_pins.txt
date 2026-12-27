@@ -1,0 +1,7 @@
+# Study 2 image pins (testbed/sn_manifests.py D6): rendered reference -> the same reference pinned by digest.
+# Digests as pulled by both pilot sessions (run 52064601664, 27 Dec 2026; sn_image_ids.txt, identical in both).
+docker.io/deathstarbench/social-network-microservices:latest docker.io/deathstarbench/social-network-microservices:latest@sha256:a845266e98ce15d204ee7b98d41a2a95820af525013ce70f14104f5b9b5e92b6
+docker.io/library/memcached:1.6.7 docker.io/library/memcached:1.6.7@sha256:007b9ca55759c6ef3dcc9a08be6b45b31147bdd1db28358280fd62360387b9dd
+docker.io/library/mongo:4.4.6 docker.io/library/mongo:4.4.6@sha256:6efa052039903e731e4a5550c68a13c4869ddc93742c716332883fd9c77eb79b
+docker.io/library/redis:6.2.4 docker.io/library/redis:6.2.4@sha256:6bc98f513258e0c17bd150a7a26f38a8ce3e7d584f0c451cf31df70d461a200a
+docker.io/yg397/openresty-thrift:xenial docker.io/yg397/openresty-thrift:xenial@sha256:6c295fda3c2f6b941d85ebf16421bafac0dcf72450c96f53a2d031b29d8c81ef
