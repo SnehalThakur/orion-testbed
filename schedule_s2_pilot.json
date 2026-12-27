@@ -1,0 +1,211 @@
+{
+ "protocol_version": "S2-pilot-1",
+ "protocol_sha256": "da9a155bdf03303a39763b13161be0681f755f091076fdcf2c5d97ee38b44aef",
+ "seed": 20261228,
+ "sessions": [
+  {
+   "session": 1,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s01-01",
+     "session": 1,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "NPH",
+     "design": {},
+     "cell": "NPH",
+     "point": "default",
+     "rep": 1,
+     "arm": "never",
+     "action_at_s": null,
+     "fault_duration_s": 113,
+     "episode_id": "s01-02",
+     "session": 1,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "NPC",
+     "design": {},
+     "cell": "NPC",
+     "point": "default",
+     "rep": 1,
+     "arm": "never",
+     "action_at_s": null,
+     "fault_duration_s": 463,
+     "episode_id": "s01-03",
+     "session": 1,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 1,
+     "arm": "never",
+     "action_at_s": null,
+     "fault_duration_s": 307,
+     "episode_id": "s01-04",
+     "session": 1,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "DBF",
+     "design": {},
+     "cell": "DBF",
+     "point": "default",
+     "rep": 1,
+     "arm": "at60",
+     "action_at_s": 60,
+     "fault_duration_s": 204,
+     "episode_id": "s01-05",
+     "session": 1,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 1,
+     "arm": "at60",
+     "action_at_s": 60,
+     "fault_duration_s": 164,
+     "episode_id": "s01-06",
+     "session": 1,
+     "index": 6
+    },
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s01-07",
+     "session": 1,
+     "index": 7
+    }
+   ]
+  },
+  {
+   "session": 2,
+   "wave": 1,
+   "episodes": [
+    {
+     "role": "sentinel",
+     "run": "RPK",
+     "design": {},
+     "cell": "RPK",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "start",
+     "episode_id": "s02-01",
+     "session": 2,
+     "index": 1
+    },
+    {
+     "role": "study",
+     "run": "PFS",
+     "design": {},
+     "cell": "PFS",
+     "point": "default",
+     "rep": 1,
+     "arm": "never",
+     "action_at_s": null,
+     "fault_duration_s": 200,
+     "episode_id": "s02-02",
+     "session": 2,
+     "index": 2
+    },
+    {
+     "role": "study",
+     "run": "PFT",
+     "design": {},
+     "cell": "PFT",
+     "point": "default",
+     "rep": 1,
+     "arm": "never",
+     "action_at_s": null,
+     "fault_duration_s": 474,
+     "episode_id": "s02-03",
+     "session": 2,
+     "index": 3
+    },
+    {
+     "role": "study",
+     "run": "PFS",
+     "design": {},
+     "cell": "PFS",
+     "point": "default",
+     "rep": 1,
+     "arm": "at60",
+     "action_at_s": 60,
+     "fault_duration_s": 217,
+     "episode_id": "s02-04",
+     "session": 2,
+     "index": 4
+    },
+    {
+     "role": "study",
+     "run": "NPC",
+     "design": {},
+     "cell": "NPC",
+     "point": "default",
+     "rep": 1,
+     "arm": "at60",
+     "action_at_s": 60,
+     "fault_duration_s": 500,
+     "episode_id": "s02-05",
+     "session": 2,
+     "index": 5
+    },
+    {
+     "role": "study",
+     "run": "NPH",
+     "design": {},
+     "cell": "NPH",
+     "point": "default",
+     "rep": 1,
+     "arm": "at60",
+     "action_at_s": 60,
+     "fault_duration_s": 441,
+     "episode_id": "s02-06",
+     "session": 2,
+     "index": 6
+    },
+    {
+     "role": "sentinel",
+     "run": "S1",
+     "design": {},
+     "cell": "S1",
+     "point": "sentinel",
+     "rep": 0,
+     "arm": "action",
+     "position": "end",
+     "episode_id": "s02-07",
+     "session": 2,
+     "index": 7
+    }
+   ]
+  }
+ ]
+}

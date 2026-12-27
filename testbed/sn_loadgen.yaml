@@ -1,0 +1,52 @@
+# Study 2 load generator (DRAFT, 27 Dec 2026): a steady low load on the Social Network API, in place of Bank of
+# Anthos' loadgenerator (5 users). About 2 requests per second: per 10 requests, 6 home-timeline reads,
+# 3 user-timeline reads and 1 compose (the mix of DeathStarBench's wrk2 mixed workload). Users are drawn
+# uniformly from the 962 registered users. Image: the pinned probe image (curl), so no extra image.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loadgen-script
+data:
+  run.sh: |
+    #!/bin/sh
+    base=http://nginx-thrift:8080/wrk2-api
+    n=0
+    while true; do
+      u=$(( RANDOM % 962 ))
+      k=$(( n % 10 ))
+      if [ $k -lt 6 ]; then
+        curl -s -o /dev/null -m 5 "$base/home-timeline/read?user_id=$u&start=0&stop=10"
+      elif [ $k -lt 9 ]; then
+        curl -s -o /dev/null -m 5 "$base/user-timeline/read?user_id=$u&start=0&stop=10"
+      else
+        curl -s -o /dev/null -m 5 -X POST --data "username=username_$u&user_id=$u&text=load-$n&media_ids=[]&media_types=[]&post_type=0" "$base/post/compose"
+      fi
+      n=$(( n + 1 ))
+      sleep 0.5
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgenerator
+  labels: {app: loadgenerator}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: loadgenerator}
+  template:
+    metadata:
+      labels: {app: loadgenerator}
+    spec:
+      containers:
+        - name: loadgenerator
+          image: __PROBE_IMAGE__
+          command: ["/bin/sh", "/script/run.sh"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          volumeMounts:
+            - {name: script, mountPath: /script}
+      volumes:
+        - name: script
+          configMap: {name: loadgen-script}

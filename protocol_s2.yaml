@@ -1,0 +1,146 @@
+# ORION Paper 2, Study 2: pre-registered replication of the main study (protocol_p2.yaml, P2-main-1) on a
+# second application, DeathStarBench Social Network. DRAFT, 27 Dec 2026: not to be run before it is frozen and
+# registered on OSF, after the pilot (protocol_s2_pilot.yaml). Its SHA-256 is in the schedule and in every
+# episode file; any later change is a reported deviation.
+#
+# What is the same as Study 1, by construction: the episode runner (orion_pilot/p2_episode.py, unchanged), the
+# analysis (testbed/p2_analyze.py with p2_policy.py and p2_scrub.py, unchanged, the same seeds, folds, bootstrap
+# sizes, kappa and delta), the design (5 fault types x 8 action times x 15 episodes; action at 60 to 420 s or
+# never; fault duration uniform on whole seconds 90 to 510, drawn in the schedule and never shown to a policy;
+# 38 sessions in two waves; two sentinels per session), the timing, D1, the outcome definition, the cluster
+# (kind single node with the same pinned versions) and the GitHub runner type.
+# What differs, and why: the application and its faults (below); the SLI targets (the Social Network API); the
+# reset, which restores every Kubernetes object but not the data stores (orion_pilot/s2_sn.py); the start check
+# X0 (testbed/s2_session.py). The recorded deviations from the Helm chart are in testbed/sn_manifests.py.
+#
+# Shared-symptom pair (new in Study 2): NPC and NPH are both network partitions, so in both every pod stays
+# Ready and the gate sees the same symptom (all_ready), but they break different paths and their runbook
+# actions restart different deployments. The gate must choose one waiting time for both.
+protocol_version: "S2-draft-1"
+namespace: sn
+probe_pod: sli-probe
+out_dir: runs_s2
+out_prefix: s2s
+
+live_preflight:
+  kube_context: "kind-orion-p0"
+  expected_nodes: ["orion-p0-control-plane"]
+
+testbed:
+  app: "DeathStarBench Social Network, commit 6ecb09706140f8730b5385c08f1386c654c3c526, Helm chart, namespace sn"
+  deviations_from_upstream: "testbed/sn_manifests.py D1-D6 (no jaeger or media-frontend, tracing off; nginx-thrift files from the pinned checkout; TCP readiness probes; emptyDir for MongoDB and Redis data; resources; pinned images)"
+  data: "social graph socfb-Reed98 (962 users) by the upstream init script, then 2 seed posts per user (testbed/sn_seed_posts.py)"
+  load: "testbed/sn_loadgen.yaml, about 2 requests per second (6 home-timeline reads, 3 user-timeline reads, 1 compose per 10)"
+  runner: "GitHub-hosted ubuntu-24.04, standard 4 vCPU / 16 GB (public repo); hardware recorded per job"
+
+sli:
+  primary: p2                             # all targets; p1 = the two read paths
+  probe_interval_s: 2
+  request_timeout_s: 2
+  round_timeout_s: 8
+  expected_codes: [200]
+  p1_targets: 2
+  targets:
+    - "http://nginx-thrift:8080/wrk2-api/home-timeline/read?user_id=1&start=0&stop=10"
+    - "http://nginx-thrift:8080/wrk2-api/user-timeline/read?user_id=1&start=0&stop=10"
+    - {url: "http://nginx-thrift:8080/wrk2-api/post/compose", method: POST,
+       data: "username=username_1&user_id=1&text=orion-probe&media_ids=[]&media_types=[]&post_type=0"}
+
+timing:
+  baseline_s: 30
+  debounce_k: 3
+  manifest_window_s: 60
+  min_bad_rounds: 3
+  t_action_s: 60
+  t_max_s: 600
+  window_w_s: 120
+  max_gap_s: 12
+  horizons_s: [135, 240, 480]
+  up_at_decision_rounds: 3
+  observe_at_s: [10, 30, 90, 120, 180, 300, 450, 590]
+  snapshot_at_s: 40
+  snapshot_wait_s: 20
+  episode_estimate_s: 900
+  session_budget_s: 18000
+
+reset:
+  golden_dir: golden_s2
+  log_dir: runs_reset
+  loadgenerator: loadgenerator            # read by p2_smoke.design_commands (no design point is changed in Study 2)
+  reference: golden_store/sn-reference/spec_hashes.json
+  mongodbs: [media-mongodb, post-storage-mongodb, social-graph-mongodb, url-shorten-mongodb, user-mongodb, user-timeline-mongodb]
+  extra_objects: []
+
+design:
+  seed: 20261227
+  classes: [PFS, PFT, DBF, NPC, NPH]
+  action_times_s: [60, 120, 180, 240, 300, 360, 420, null]   # null = never act
+  reps_per_class_and_time: 15
+  fault_duration_s: {low: 90, high: 510}
+  default_point: "chart manifests after testbed/sn_manifests.py: replicas 1, load as testbed/sn_loadgen.yaml"
+  sessions: 38
+  waves: 2
+  sentinels:
+    - {run: S1, arm: action}
+    - {run: RPK, arm: action}
+
+stopping:
+  - "X0 start check fails: no episode starts."
+  - "An injection is rejected, or a verified reset fails: the session stops; that episode is invalid."
+  - "Two invalid episodes in a row: the session stops for a harness check."
+  - "Session time budget: no new episode starts if it could end after session_budget_s."
+  - "A stopped session may be resumed once, on a fresh runner, from its first episode not run (workflow input start_at). The resume is logged."
+  - "A session that never starts (setup failure) is run again from its first episode; its schedule is unchanged."
+
+outcomes:
+  primary_sli: "p2 (all three targets); p1 (the two read paths) alongside"
+  attainment: "recovered_by[H] for H in 135, 240, 480 s (as Study 1)"
+  actions: "action_taken (as Study 1)"
+  action_cost: "as Study 1"
+  analysis: "testbed/p2_analyze.py unchanged from commit 63fb69a (P2-main-1), run once on runs_s2 after all sessions, with the same frozen constants. PRIMARY claim of Study 2 at H = 240 s, as Study 1: gate against always-act-at-60 s and against the best single wait, non-inferior attainment (delta 0.05) and fewer actions, both one-sided 2.5% (intersection-union). Everything else secondary, as Study 1. The replication is judged on the primary claim alone; Study 1 and Study 2 are reported side by side and never pooled for the primary claim."
+  policy_input: "as Study 1: the symptom from the scrubbed snapshot (pods not Ready) and the deadline; never the fault type or the drawn duration"
+  llm_agents: "as Study 1 (the same four models, digests, settings and fallback), through orion_pilot/s2_agent.py, which changes only the application named in the system prompt"
+  guarded_agents: "as Study 1"
+
+runs:
+  PFS:
+    class: pod_failure_post_storage
+    target: post-storage-service
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: s2-pfs, namespace: sn}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [sn], labelSelectors: {app: post-storage-service}}\n"
+    action: [rollout, restart, deployment/post-storage-service, -n, sn]
+    cleanup: [delete, podchaos, s2-pfs, -n, sn, --ignore-not-found]
+  PFT:
+    class: pod_failure_user_timeline
+    target: user-timeline-service
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: s2-pft, namespace: sn}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [sn], labelSelectors: {app: user-timeline-service}}\n"
+    action: [rollout, restart, deployment/user-timeline-service, -n, sn]
+    cleanup: [delete, podchaos, s2-pft, -n, sn, --ignore-not-found]
+  DBF:
+    class: pod_failure_post_storage_db
+    target: post-storage-mongodb
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: s2-dbf, namespace: sn}\nspec:\n  action: pod-failure\n  mode: all\n  duration: \"__DURATION__\"\n  selector: {namespaces: [sn], labelSelectors: {app: post-storage-mongodb}}\n"
+    action: [rollout, restart, deployment/post-storage-service, -n, sn]     # restart the dependent, as Study 1 DBF
+    cleanup: [delete, podchaos, s2-dbf, -n, sn, --ignore-not-found]
+  NPC:
+    class: partition_nginx_to_compose_post
+    target: nginx-thrift
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: NetworkChaos\nmetadata: {name: s2-npc, namespace: sn}\nspec:\n  action: partition\n  mode: all\n  selector: {namespaces: [sn], labelSelectors: {app: nginx-thrift}}\n  direction: to\n  target: {mode: all, selector: {namespaces: [sn], labelSelectors: {app: compose-post-service}}}\n  duration: \"__DURATION__\"\n"
+    action: [rollout, restart, deployment/nginx-thrift, -n, sn]
+    cleanup: [delete, networkchaos, s2-npc, -n, sn, --ignore-not-found]
+  NPH:
+    class: partition_home_timeline_to_redis
+    target: home-timeline-service
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: NetworkChaos\nmetadata: {name: s2-nph, namespace: sn}\nspec:\n  action: partition\n  mode: all\n  selector: {namespaces: [sn], labelSelectors: {app: home-timeline-service}}\n  direction: to\n  target: {mode: all, selector: {namespaces: [sn], labelSelectors: {app: home-timeline-redis}}}\n  duration: \"__DURATION__\"\n"
+    action: [rollout, restart, deployment/home-timeline-service, -n, sn]
+    cleanup: [delete, networkchaos, s2-nph, -n, sn, --ignore-not-found]
+  S1:
+    class: service_selector_change
+    target: post-storage-service
+    inject: [patch, service, post-storage-service, -n, sn, -p, '{"spec":{"selector":{"service":"post-storage-service-misconfigured"}}}']
+    action: [patch, service, post-storage-service, -n, sn, -p, '{"spec":{"selector":{"service":"post-storage-service"}}}']
+  RPK:
+    class: pod_kill_post_storage
+    target: post-storage-service
+    chaos_manifest: "apiVersion: chaos-mesh.org/v1alpha1\nkind: PodChaos\nmetadata: {name: s2-podkill, namespace: sn}\nspec:\n  action: pod-kill\n  mode: all\n  selector: {namespaces: [sn], labelSelectors: {app: post-storage-service}}\n"
+    action: [rollout, restart, deployment/post-storage-service, -n, sn]
+    cleanup: [delete, podchaos, s2-podkill, -n, sn, --ignore-not-found]
