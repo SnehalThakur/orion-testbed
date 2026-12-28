@@ -1,0 +1,38 @@
+name: Collect S2 session artifacts
+# Gathers every artifact of one "S2 sessions" run into a single artifact, so it can be downloaded in one click.
+# It only copies files: it runs no session and changes nothing in the repo. Each source artifact stays in its own
+# folder with its own SHA256SUMS. Added 28 Dec 2026 as a download convenience; no study code changes.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of the S2 sessions run (the number in its web address)"
+        required: true
+      name:
+        description: "Short name for the combined artifact, e.g. x0, wave1, wave2"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: s2-*-${{ inputs.run_id }}-*
+          path: all
+      - name: List and check what was collected
+        run: |
+          cd all
+          n=$(find . -mindepth 1 -maxdepth 1 -type d | wc -l)
+          { echo "artifacts collected: $n"; echo "source run: ${{ inputs.run_id }}"; ls -1; } | tee COLLECTED.txt
+          for d in */; do (cd "$d" && sha256sum -c SHA256SUMS --quiet && echo "${d%/} checksums ok" || echo "${d%/} CHECKSUM FAILURE"); done | tee -a COLLECTED.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2-all-${{ inputs.name }}-${{ inputs.run_id }}
+          path: all/
+          retention-days: 30
