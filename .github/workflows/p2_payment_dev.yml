@@ -1,0 +1,43 @@
+name: P2 healthy payment development
+on:
+  push:
+    branches: [orion-dev-payment-01]
+    paths: ['.github/workflows/p2_payment_dev.yml','testbed/p2_payment_dev.py']
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ORION_KUBE_CONTEXT: kind-orion-p0
+      OUT: out
+      COREDNS_REPLICAS: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: |
+          mkdir -p out
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          bash testbed/setup.sh
+      - name: Quiesce demo traffic on this disposable runner
+        run: |
+          k=(kubectl --context kind-orion-p0 -n boa)
+          if [[ -n "$("${k[@]}" get deployment loadgenerator --ignore-not-found -o name)" ]]; then
+            "${k[@]}" scale deployment/loadgenerator --replicas=0
+            "${k[@]}" rollout status deployment/loadgenerator --timeout=120s
+            if [[ -n "$("${k[@]}" get pods -l app=loadgenerator -o name)" ]]; then
+              "${k[@]}" wait --for=delete pod -l app=loadgenerator --timeout=120s
+            fi
+          fi
+      - run: python testbed/p2_payment_dev.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: payment-dev-${{ github.run_id }}-${{ github.run_attempt }}
+          path: payment-evidence/
+          if-no-files-found: warn
+          retention-days: 7
