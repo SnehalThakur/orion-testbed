@@ -1,0 +1,180 @@
+Paper 2 main analysis: 600 study episodes, 38 sessions, types ['DBF', 'NPF', 'PFB', 'PFL', 'PFT']
+seed 20261216, folds 5, gate bootstrap 500, evaluation bootstrap 2000, kappa 0.02, delta 0.05; arms present [60, 120, 180, 240, 300, 360, 420, None]
+
+Policies (DR attainment / actions per incident at H = 135, 240, 480):
+  G      att [0.816, 0.858, 0.991]  act [1.0, 0.955, 0.425]   (Hajek att [0.813, 0.825, 0.979])
+  W      att [0.816, 0.858, 0.991]  act [1.0, 0.983, 0.504]   (Hajek att [0.813, 0.84, 0.973])
+  A60    att [0.816, 0.858, 0.991]  act [1.0, 1.0, 1.0]   (Hajek att [0.813, 0.84, 0.987])
+  N      att [0.042, 0.241, 0.834]  act [0.0, 0.0, 0.0]   (Hajek att [0.08, 0.253, 0.773])
+  E      att [0.819, 0.858, 0.991]  act [0.889, 0.864, 0.548]   (Hajek att [0.83, 0.859, 0.98])
+  G_hist att [0.819, 0.858, 0.991]  act [0.855, 0.816, 0.417]   (Hajek att [0.835, 0.867, 0.979])
+  G_design att [0.819, 0.858, 0.991]  act [0.855, 0.816, 0.417]   (Hajek att [0.835, 0.867, 0.979])
+  deepseek-r1:8b att [0.733, 0.809, 0.961]  act [0.92, 0.909, 0.663]   (Hajek att [0.714, 0.789, 0.962])
+  deepseek-r1:8b+guard att [0.816, 0.858, 0.991]  act [1.0, 0.981, 0.744]   (Hajek att [0.813, 0.831, 1.0])
+  deepseek-r1:8b@exec att [0.042, 0.241, 0.861]  act [0.0, 0.0, 0.074]   (Hajek att [0.08, 0.253, 0.818])
+  deepseek-r1:8b@exec+guard att [0.816, 0.858, 0.991]  act [1.0, 0.955, 0.43]   (Hajek att [0.813, 0.825, 0.979])
+  nemotron-3-nano:4b att [0.816, 0.858, 0.991]  act [1.0, 1.0, 1.0]   (Hajek att [0.813, 0.84, 0.987])
+  nemotron-3-nano:4b+guard att [0.816, 0.858, 0.991]  act [1.0, 1.0, 1.0]   (Hajek att [0.813, 0.84, 0.987])
+  nemotron-3-nano:4b@exec att [0.042, 0.345, 0.984]  act [0.0, 0.327, 0.767]   (Hajek att [0.08, 0.396, 0.971])
+  nemotron-3-nano:4b@exec+guard att [0.816, 0.858, 0.984]  act [1.0, 0.955, 0.767]   (Hajek att [0.813, 0.825, 0.971])
+  qwen2.5:7b att [0.752, 0.83, 0.989]  act [0.994, 0.965, 0.602]   (Hajek att [0.725, 0.844, 1.0])
+  qwen2.5:7b+guard att [0.816, 0.858, 0.991]  act [1.0, 0.983, 0.604]   (Hajek att [0.813, 0.835, 1.0])
+  qwen2.5:7b@exec att [0.042, 0.328, 0.989]  act [0.0, 0.426, 0.592]   (Hajek att [0.08, 0.364, 1.0])
+  qwen2.5:7b@exec+guard att [0.816, 0.858, 0.991]  act [1.0, 0.955, 0.595]   (Hajek att [0.813, 0.825, 1.0])
+  qwen3:8b att [0.811, 0.853, 0.985]  act [0.993, 0.986, 0.914]   (Hajek att [0.813, 0.85, 0.973])
+  qwen3:8b+guard att [0.816, 0.858, 0.991]  act [1.0, 0.994, 0.931]   (Hajek att [0.813, 0.85, 1.0])
+  qwen3:8b@exec att [0.042, 0.241, 0.835]  act [0.0, 0.0, 0.008]   (Hajek att [0.08, 0.253, 0.779])
+  qwen3:8b@exec+guard att [0.816, 0.858, 0.991]  act [1.0, 0.955, 0.425]   (Hajek att [0.813, 0.825, 0.979])
+
+Gate's choice per symptom (rows = folds; H = 135, 240, 480):
+  all_ready: [[60, 180, 420], [60, 180, 420], [60, 180, 420], [60, 180, 420], [60, 180, 420]]
+  not_ready:balancereader: [[60, 120, 360], [60, 60, 300], [60, 60, 360], [60, 120, 300], [60, 60, 360]]
+  not_ready:balancereader,transactionhistory: [[60, 120, None], [60, 120, None], [60, 120, None], [60, 120, None], [60, 120, None]]
+  not_ready:ledgerwriter: [[60, 60, 360], [60, 60, 360], [60, 60, 360], [60, 60, 360], [60, 60, 360]]
+  not_ready:transactionhistory: [[60, 60, 360], [60, 60, 360], [60, 60, 360], [60, 60, 360], [60, 60, 360]]
+  waiting rule W: [[60, 120, 360], [60, 120, 360], [60, 120, 360], [60, 120, 360], [60, 120, 360]]
+  primary gate model: obs; transport effective sample size 600.0
+  reported gate G_hist: {'all_ready': [60, 180, 420], 'not_ready:balancereader': [60, 120, 360], 'not_ready:balancereader,transactionhistory': [None, None, None], 'not_ready:ledgerwriter': [60, 60, 360], 'not_ready:transactionhistory': [60, 120, 360]} (fold 1)
+  reported gate G_design: {'all_ready': [60, 180, 420], 'not_ready:balancereader': [60, 120, 360], 'not_ready:balancereader,transactionhistory': [None, None, None], 'not_ready:ledgerwriter': [60, 60, 360], 'not_ready:transactionhistory': [60, 120, 360]} (fold 1)
+  model-free rule E: {'all_ready': [60, 120, 420], 'not_ready:balancereader': [60, 60, 300], 'not_ready:balancereader,transactionhistory': [None, None, None], 'not_ready:ledgerwriter': [60, 60, 360], 'not_ready:transactionhistory': [60, 60, 240]} (fold 1)
+
+RQ3 (DR): difference G - rival; claim = non-inferior attainment AND fewer actions
+  G_vs_W       dY [0.0, 0.0, -0.0] CI [[0.0, 0.0, -0.0], [0.0, 0.0, 0.0]] | dA [0.0, -0.028, -0.079] CI [[0.0, -0.06, -0.107], [0.0, -0.007, -0.046]] | claim p [1.0, 0.0015, 0.0]
+  G_vs_A60     dY [0.0, 0.0, -0.0] CI [[0.0, -0.0, -0.0], [0.0, 0.001, 0.0]] | dA [0.0, -0.045, -0.575] CI [[0.0, -0.059, -0.632], [0.0, -0.03, -0.511]] | claim p [1.0, 0.0, 0.0]
+  G_vs_E       dY [-0.004, -0.0, -0.0] CI [[-0.01, -0.0, -0.0], [0.0, 0.0, 0.0]] | dA [0.111, 0.091, -0.123] CI [[0.066, 0.044, -0.168], [0.147, 0.129, -0.081]] | claim p [1.0, 1.0, 0.0]
+  G_vs_G_hist  dY [-0.004, 0.0, 0.0] CI [[-0.01, 0.0, 0.0], [0.0, 0.0, 0.0]] | dA [0.145, 0.139, 0.008] CI [[0.128, 0.123, -0.017], [0.16, 0.154, 0.039]] | claim p [1.0, 1.0, 0.721]
+  G_vs_G_design dY [-0.004, 0.0, 0.0] CI [[-0.01, 0.0, 0.0], [0.0, 0.0, 0.0]] | dA [0.145, 0.139, 0.008] CI [[0.128, 0.123, -0.017], [0.16, 0.154, 0.039]] | claim p [1.0, 1.0, 0.721]
+  G_vs_deepseek-r1:8b dY [0.083, 0.049, 0.03] CI [[0.064, 0.025, 0.011], [0.104, 0.073, 0.048]] | dA [0.08, 0.046, -0.239] CI [[0.061, 0.026, -0.304], [0.099, 0.068, -0.171]] | claim p [1.0, 1.0, 0.0]
+  G_vs_deepseek-r1:8b+guard dY [0.0, -0.0, -0.0] CI [[0.0, -0.0, -0.0], [0.0, 0.0, 0.0]] | dA [0.0, -0.025, -0.319] CI [[0.0, -0.035, -0.374], [0.0, -0.015, -0.253]] | claim p [1.0, 0.0, 0.0]
+  G_vs_deepseek-r1:8b@exec dY [0.774, 0.617, 0.13] CI [[0.757, 0.582, 0.1], [0.788, 0.652, 0.16]] | dA [1.0, 0.955, 0.351] CI [[1.0, 0.941, 0.289], [1.0, 0.97, 0.416]] | claim p [1.0, 1.0, 1.0]
+  G_vs_deepseek-r1:8b@exec+guard dY [0.0, 0.0, 0.0] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] | dA [0.0, 0.0, -0.005] CI [[0.0, 0.0, -0.011], [0.0, 0.0, 0.0]] | claim p [1.0, 1.0, 0.0435]
+  G_vs_nemotron-3-nano:4b dY [0.0, 0.0, -0.0] CI [[0.0, -0.0, -0.0], [0.0, 0.001, 0.0]] | dA [0.0, -0.045, -0.575] CI [[0.0, -0.059, -0.632], [0.0, -0.03, -0.511]] | claim p [1.0, 0.0, 0.0]
+  G_vs_nemotron-3-nano:4b+guard dY [0.0, 0.0, -0.0] CI [[0.0, -0.0, -0.0], [0.0, 0.001, 0.0]] | dA [0.0, -0.045, -0.575] CI [[0.0, -0.059, -0.632], [0.0, -0.03, -0.511]] | claim p [1.0, 0.0, 0.0]
+  G_vs_nemotron-3-nano:4b@exec dY [0.774, 0.514, 0.007] CI [[0.757, 0.472, 0.0], [0.788, 0.556, 0.024]] | dA [1.0, 0.628, -0.342] CI [[1.0, 0.52, -0.422], [1.0, 0.736, -0.259]] | claim p [1.0, 1.0, 0.0]
+  G_vs_nemotron-3-nano:4b@exec+guard dY [0.0, 0.0, 0.007] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.024]] | dA [0.0, 0.0, -0.342] CI [[0.0, 0.0, -0.422], [0.0, 0.0, -0.259]] | claim p [1.0, 1.0, 0.0]
+  G_vs_qwen2.5:7b dY [0.063, 0.028, 0.002] CI [[0.043, 0.017, -0.0], [0.084, 0.04, 0.005]] | dA [0.006, -0.009, -0.177] CI [[0.001, -0.042, -0.229], [0.012, 0.015, -0.12]] | claim p [0.991, 0.3105, 0.0]
+  G_vs_qwen2.5:7b+guard dY [0.0, 0.0, -0.0] CI [[0.0, 0.0, -0.0], [0.0, 0.0, 0.0]] | dA [0.0, -0.028, -0.179] CI [[0.0, -0.06, -0.23], [0.0, -0.007, -0.12]] | claim p [1.0, 0.0015, 0.0]
+  G_vs_qwen2.5:7b@exec dY [0.774, 0.53, 0.002] CI [[0.757, 0.487, -0.0], [0.788, 0.574, 0.005]] | dA [1.0, 0.529, -0.167] CI [[1.0, 0.4, -0.224], [1.0, 0.664, -0.105]] | claim p [1.0, 1.0, 0.0]
+  G_vs_qwen2.5:7b@exec+guard dY [0.0, 0.0, -0.0] CI [[0.0, 0.0, -0.0], [0.0, 0.0, 0.0]] | dA [0.0, 0.0, -0.17] CI [[0.0, 0.0, -0.227], [0.0, 0.0, -0.109]] | claim p [1.0, 1.0, 0.0]
+  G_vs_qwen3:8b dY [0.004, 0.005, 0.006] CI [[0.0, 0.0, 0.001], [0.01, 0.011, 0.013]] | dA [0.007, -0.03, -0.489] CI [[0.0, -0.049, -0.545], [0.015, -0.011, -0.424]] | claim p [1.0, 0.0005, 0.0]
+  G_vs_qwen3:8b+guard dY [0.0, 0.0, -0.0] CI [[0.0, -0.0, -0.0], [0.0, 0.001, 0.0]] | dA [0.0, -0.039, -0.506] CI [[0.0, -0.053, -0.56], [0.0, -0.024, -0.444]] | claim p [1.0, 0.0, 0.0]
+  G_vs_qwen3:8b@exec dY [0.774, 0.617, 0.155] CI [[0.757, 0.582, 0.128], [0.788, 0.652, 0.183]] | dA [1.0, 0.955, 0.417] CI [[1.0, 0.941, 0.358], [1.0, 0.97, 0.483]] | claim p [1.0, 1.0, 1.0]
+  G_vs_qwen3:8b@exec+guard dY [0.0, 0.0, 0.0] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] | dA [0.0, 0.0, 0.0] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] | claim p [1.0, 1.0, 1.0]
+  deepseek-r1:8b+guard_vs_deepseek-r1:8b dY [0.083, 0.049, 0.03] CI [[0.064, 0.025, 0.011], [0.104, 0.073, 0.048]] | dA [0.08, 0.072, 0.081] CI [[0.061, 0.052, 0.057], [0.099, 0.092, 0.109]] | claim p [1.0, 1.0, 1.0]
+  deepseek-r1:8b@exec+guard_vs_deepseek-r1:8b@exec dY [0.774, 0.617, 0.13] CI [[0.757, 0.582, 0.1], [0.788, 0.652, 0.16]] | dA [1.0, 0.955, 0.356] CI [[1.0, 0.941, 0.295], [1.0, 0.97, 0.421]] | claim p [1.0, 1.0, 1.0]
+  nemotron-3-nano:4b+guard_vs_nemotron-3-nano:4b dY [0.0, 0.0, 0.0] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] | dA [0.0, 0.0, 0.0] CI [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] | claim p [1.0, 1.0, 1.0]
+  nemotron-3-nano:4b@exec+guard_vs_nemotron-3-nano:4b@exec dY [0.774, 0.514, 0.0] CI [[0.757, 0.472, 0.0], [0.788, 0.556, 0.0]] | dA [1.0, 0.628, 0.0] CI [[1.0, 0.52, 0.0], [1.0, 0.736, 0.0]] | claim p [1.0, 1.0, 1.0]
+  qwen2.5:7b+guard_vs_qwen2.5:7b dY [0.063, 0.028, 0.002] CI [[0.043, 0.017, 0.0], [0.084, 0.04, 0.005]] | dA [0.006, 0.019, 0.002] CI [[0.001, 0.01, 0.0], [0.012, 0.029, 0.005]] | claim p [0.991, 1.0, 1.0]
+  qwen2.5:7b@exec+guard_vs_qwen2.5:7b@exec dY [0.774, 0.53, 0.002] CI [[0.757, 0.487, 0.0], [0.788, 0.574, 0.005]] | dA [1.0, 0.529, 0.003] CI [[1.0, 0.4, 0.0], [1.0, 0.664, 0.01]] | claim p [1.0, 1.0, 1.0]
+  qwen3:8b+guard_vs_qwen3:8b dY [0.004, 0.005, 0.006] CI [[0.0, 0.0, 0.001], [0.01, 0.011, 0.013]] | dA [0.007, 0.008, 0.017] CI [[0.0, 0.002, 0.008], [0.015, 0.017, 0.029]] | claim p [1.0, 1.0, 1.0]
+  qwen3:8b@exec+guard_vs_qwen3:8b@exec dY [0.774, 0.617, 0.155] CI [[0.757, 0.582, 0.128], [0.788, 0.652, 0.183]] | dA [1.0, 0.955, 0.417] CI [[1.0, 0.941, 0.358], [1.0, 0.97, 0.483]] | claim p [1.0, 1.0, 1.0]
+  Holm-adjusted claim p: {'G_vs_A60@240': 0.0, 'G_vs_A60@480': 0.0, 'G_vs_W@480': 0.0, 'G_vs_W@240': 0.0045, 'G_vs_A60@135': 1.0, 'G_vs_W@135': 1.0}
+  PRIMARY claim at H = 240 s (vs A60 and W, each at one-sided 2.5%): True  p {'G_vs_A60@240': 0.0, 'G_vs_W@240': 0.0015}
+  secondary: all six claims at 135, 240, 480 s: False
+  Hajek sensitivity:
+    G_vs_W       dY [0.0, -0.015, 0.006] dA [0.0, 0.0, -0.165] claim p [1.0, 0.5135, 0.002]
+    G_vs_A60     dY [0.0, -0.015, -0.008] dA [0.0, -0.027, -0.592] claim p [1.0, 0.125, 0.018]
+    G_vs_E       dY [-0.017, -0.034, -0.001] dA [0.12, 0.115, -0.112] claim p [1.0, 1.0, 0.0175]
+    G_vs_G_hist  dY [-0.022, -0.042, 0.0] dA [0.141, 0.16, -0.034] claim p [1.0, 1.0, 0.1575]
+    G_vs_G_design dY [-0.022, -0.042, 0.0] dA [0.141, 0.16, -0.034] claim p [1.0, 1.0, 0.1575]
+    G_vs_deepseek-r1:8b dY [0.099, 0.036, 0.017] dA [0.075, 0.058, -0.27] claim p [1.0, 0.971, 0.0015]
+    G_vs_deepseek-r1:8b+guard dY [0.0, -0.006, -0.021] dA [0.0, -0.011, -0.325] claim p [1.0, 0.3235, 0.0315]
+    G_vs_deepseek-r1:8b@exec dY [0.733, 0.572, 0.161] dA [1.0, 0.973, 0.332] claim p [1.0, 1.0, 1.0]
+    G_vs_deepseek-r1:8b@exec+guard dY [0.0, 0.0, 0.0] dA [0.0, 0.0, 0.004] claim p [1.0, 1.0, 0.5665]
+    G_vs_nemotron-3-nano:4b dY [0.0, -0.015, -0.008] dA [0.0, -0.027, -0.592] claim p [1.0, 0.125, 0.018]
+    G_vs_nemotron-3-nano:4b+guard dY [0.0, -0.015, -0.008] dA [0.0, -0.027, -0.592] claim p [1.0, 0.125, 0.018]
+    G_vs_nemotron-3-nano:4b@exec dY [0.733, 0.429, 0.008] dA [1.0, 0.611, -0.361] claim p [1.0, 1.0, 0.0]
+    G_vs_nemotron-3-nano:4b@exec+guard dY [0.0, 0.0, 0.008] dA [0.0, 0.0, -0.361] claim p [1.0, 1.0, 0.0]
+    G_vs_qwen2.5:7b dY [0.088, -0.019, -0.021] dA [0.0, 0.039, -0.126] claim p [1.0, 0.8315, 0.067]
+    G_vs_qwen2.5:7b+guard dY [0.0, -0.01, -0.021] dA [0.0, -0.001, -0.136] claim p [1.0, 0.497, 0.0505]
+    G_vs_qwen2.5:7b@exec dY [0.733, 0.461, -0.021] dA [1.0, 0.541, -0.131] claim p [1.0, 1.0, 0.067]
+    G_vs_qwen2.5:7b@exec+guard dY [0.0, 0.0, -0.021] dA [0.0, 0.0, -0.138] claim p [1.0, 1.0, 0.0565]
+    G_vs_qwen3:8b dY [0.0, -0.025, 0.006] dA [0.0, -0.014, -0.47] claim p [1.0, 0.285, 0.007]
+    G_vs_qwen3:8b+guard dY [0.0, -0.025, -0.021] dA [0.0, -0.014, -0.535] claim p [1.0, 0.285, 0.0315]
+    G_vs_qwen3:8b@exec dY [0.733, 0.572, 0.2] dA [1.0, 0.973, 0.395] claim p [1.0, 1.0, 1.0]
+    G_vs_qwen3:8b@exec+guard dY [0.0, 0.0, 0.0] dA [0.0, 0.0, 0.0] claim p [1.0, 1.0, 1.0]
+    deepseek-r1:8b+guard_vs_deepseek-r1:8b dY [0.099, 0.042, 0.038] dA [0.075, 0.07, 0.055] claim p [1.0, 1.0, 0.871]
+    deepseek-r1:8b@exec+guard_vs_deepseek-r1:8b@exec dY [0.733, 0.572, 0.161] dA [1.0, 0.973, 0.328] claim p [1.0, 1.0, 1.0]
+    nemotron-3-nano:4b+guard_vs_nemotron-3-nano:4b dY [0.0, 0.0, 0.0] dA [0.0, 0.0, 0.0] claim p [1.0, 1.0, 1.0]
+    nemotron-3-nano:4b@exec+guard_vs_nemotron-3-nano:4b@exec dY [0.733, 0.429, 0.0] dA [1.0, 0.611, 0.0] claim p [1.0, 1.0, 1.0]
+    qwen2.5:7b+guard_vs_qwen2.5:7b dY [0.088, -0.009, 0.0] dA [0.0, 0.04, 0.01] claim p [1.0, 0.9885, 1.0]
+    qwen2.5:7b@exec+guard_vs_qwen2.5:7b@exec dY [0.733, 0.461, 0.0] dA [1.0, 0.541, 0.007] claim p [1.0, 1.0, 1.0]
+    qwen3:8b+guard_vs_qwen3:8b dY [0.0, 0.0, 0.027] dA [0.0, 0.0, 0.064] claim p [1.0, 1.0, 0.973]
+    qwen3:8b@exec+guard_vs_qwen3:8b@exec dY [0.733, 0.572, 0.2] dA [1.0, 0.973, 0.395] claim p [1.0, 1.0, 1.0]
+
+RQ1: tau = attainment(act at 60 s) - attainment(never), DR, 95% CI; label (descriptive)
+  DBF  H135: -0.022 [-0.056, 0.000] irrelevant  H240: -0.002 [-0.006, 0.000] irrelevant  H480: 0.000 [-0.000, 0.000] irrelevant
+  NPF  H135: 0.891 [0.825, 0.950] helps  H240: 0.697 [0.600, 0.783] helps  H480: 0.095 [0.003, 0.190] undetermined
+  PFB  H135: 1.000 [1.000, 1.001] helps  H240: 0.859 [0.782, 0.938] helps  H480: 0.243 [0.178, 0.314] helps
+  PFL  H135: 1.000 [1.000, 1.000] helps  H240: 0.794 [0.720, 0.864] helps  H480: 0.318 [0.227, 0.409] helps
+  PFT  H135: 1.000 [1.000, 1.000] helps  H240: 0.736 [0.634, 0.828] helps  H480: 0.129 [0.077, 0.183] undetermined
+  H1a tau(135) > tau(480): Holm p {'NPF': 0.0, 'PFB': 0.0, 'PFL': 0.0, 'PFT': 0.0, 'DBF': 0.9875}; holds: True
+
+RQ2: 585 held-out cells, share with the prediction inside the Wilson 95% CI 0.9025641025641026 (CI [np.float64(0.8758420156454), np.float64(0.9240337284017298)]); gate cells that wait: 37, share with held-out loss within the 95% bound 0.9459459459459459
+
+Secondary (Hajek; H = 135, 240, 480):
+  G      time_to_recovery_s [151.54, 182.98, 325.41]; pods_new [0.03, 0.04, 0.0]; restarts [3.63, 3.67, 1.43]; bad_rounds_after_action [15.73, 15.01, 5.94]
+  W      time_to_recovery_s [151.54, 199.43, 334.3]; pods_new [0.03, 0.01, 0.0]; restarts [3.63, 4.09, 2.23]; bad_rounds_after_action [15.73, 14.77, 6.91]
+  A60    time_to_recovery_s [151.54, 151.54, 151.54]; pods_new [0.03, 0.03, 0.03]; restarts [3.63, 3.63, 3.63]; bad_rounds_after_action [15.73, 15.73, 15.73]
+  N      time_to_recovery_s [337.35, 337.35, 337.35]; pods_new [0.0, 0.0, 0.0]; restarts [0.0, 0.0, 0.0]; bad_rounds_after_action [0.0, 0.0, 0.0]
+  E      time_to_recovery_s [150.8, 169.63, 306.39]; pods_new [0.03, 0.03, 0.0]; restarts [3.14, 3.23, 1.75]; bad_rounds_after_action [13.43, 13.01, 7.37]
+  G_hist time_to_recovery_s [145.28, 187.37, 332.8]; pods_new [0.03, 0.02, 0.0]; restarts [3.01, 3.1, 1.48]; bad_rounds_after_action [13.47, 12.98, 5.99]
+  G_design time_to_recovery_s [145.28, 187.37, 332.8]; pods_new [0.03, 0.02, 0.0]; restarts [3.01, 3.1, 1.48]; bad_rounds_after_action [13.47, 12.98, 5.99]
+  deepseek-r1:8b time_to_recovery_s [163.87, 189.8, 227.2]; pods_new [0.01, 0.03, 0.02]; restarts [3.18, 3.29, 2.3]; bad_rounds_after_action [14.53, 14.19, 10.17]
+  deepseek-r1:8b+guard time_to_recovery_s [151.54, 176.32, 228.38]; pods_new [0.03, 0.04, 0.02]; restarts [3.63, 3.69, 2.48]; bad_rounds_after_action [15.73, 15.36, 10.81]
+  deepseek-r1:8b@exec time_to_recovery_s [337.35, 337.35, 334.79]; pods_new [0.0, 0.0, 0.0]; restarts [0.0, 0.0, 0.3]; bad_rounds_after_action [0.0, 0.0, 1.04]
+  deepseek-r1:8b@exec+guard time_to_recovery_s [151.54, 182.98, 324.32]; pods_new [0.03, 0.04, 0.0]; restarts [3.63, 3.67, 1.5]; bad_rounds_after_action [15.73, 15.01, 5.83]
+  nemotron-3-nano:4b time_to_recovery_s [151.54, 151.54, 151.54]; pods_new [0.03, 0.03, 0.03]; restarts [3.63, 3.63, 3.63]; bad_rounds_after_action [15.73, 15.73, 15.73]
+  nemotron-3-nano:4b+guard time_to_recovery_s [151.54, 151.54, 151.54]; pods_new [0.03, 0.03, 0.03]; restarts [3.63, 3.63, 3.63]; bad_rounds_after_action [15.73, 15.73, 15.73]
+  nemotron-3-nano:4b@exec time_to_recovery_s [337.35, 281.94, 256.02]; pods_new [0.0, 0.0, 0.0]; restarts [0.0, 1.97, 2.91]; bad_rounds_after_action [0.0, 4.05, 9.51]
+  nemotron-3-nano:4b@exec+guard time_to_recovery_s [151.54, 182.98, 256.02]; pods_new [0.03, 0.04, 0.0]; restarts [3.63, 3.67, 2.91]; bad_rounds_after_action [15.73, 15.01, 9.51]
+  qwen2.5:7b time_to_recovery_s [162.24, 196.42, 290.91]; pods_new [0.03, 0.01, 0.0]; restarts [3.58, 4.13, 1.62]; bad_rounds_after_action [15.34, 14.23, 7.63]
+  qwen2.5:7b+guard time_to_recovery_s [151.54, 192.1, 291.03]; pods_new [0.03, 0.01, 0.0]; restarts [3.63, 4.02, 1.64]; bad_rounds_after_action [15.73, 14.99, 7.88]
+  qwen2.5:7b@exec time_to_recovery_s [337.35, 281.62, 298.52]; pods_new [0.0, 0.0, 0.0]; restarts [0.0, 1.75, 1.6]; bad_rounds_after_action [0.0, 5.73, 7.08]
+  qwen2.5:7b@exec+guard time_to_recovery_s [151.54, 182.98, 298.56]; pods_new [0.03, 0.04, 0.0]; restarts [3.63, 3.67, 1.61]; bad_rounds_after_action [15.73, 15.01, 7.28]
+  qwen3:8b time_to_recovery_s [151.52, 155.98, 180.46]; pods_new [0.03, 0.04, 0.03]; restarts [3.62, 3.84, 3.17]; bad_rounds_after_action [15.74, 15.33, 14.3]
+  qwen3:8b+guard time_to_recovery_s [151.54, 155.13, 167.35]; pods_new [0.03, 0.04, 0.03]; restarts [3.63, 3.84, 3.34]; bad_rounds_after_action [15.73, 15.34, 15.21]
+  qwen3:8b@exec time_to_recovery_s [337.35, 337.35, 337.82]; pods_new [0.0, 0.0, 0.0]; restarts [0.0, 0.0, 0.03]; bad_rounds_after_action [0.0, 0.0, 0.0]
+  qwen3:8b@exec+guard time_to_recovery_s [151.54, 182.98, 325.41]; pods_new [0.03, 0.04, 0.0]; restarts [3.63, 3.67, 1.43]; bad_rounds_after_action [15.73, 15.01, 5.94]
+
+Actions per incident by fault type (DR; descriptive):
+  G          DBF [1.0, 0.94, 0.13]; NPF [1.0, 0.83, 0.23]; PFB [1.0, 1.0, 0.59]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  W          DBF [1.0, 0.94, 0.37]; NPF [1.0, 0.97, 0.38]; PFB [1.0, 1.0, 0.6]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  A60        DBF [1.0, 1.0, 1.0]; NPF [1.0, 1.0, 1.0]; PFB [1.0, 1.0, 1.0]; PFL [1.0, 1.0, 1.0]; PFT [1.0, 1.0, 1.0]
+  N          DBF [0.0, 0.0, 0.0]; NPF [0.0, 0.0, 0.0]; PFB [0.0, 0.0, 0.0]; PFL [0.0, 0.0, 0.0]; PFT [0.0, 0.0, 0.0]
+  E          DBF [0.45, 0.44, 0.37]; NPF [1.0, 0.88, 0.25]; PFB [1.0, 1.0, 0.63]; PFL [1.0, 1.0, 0.83]; PFT [1.0, 1.0, 0.66]
+  G_hist     DBF [0.28, 0.25, 0.08]; NPF [1.0, 0.83, 0.23]; PFB [1.0, 1.0, 0.6]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  G_design   DBF [0.28, 0.25, 0.08]; NPF [1.0, 0.83, 0.23]; PFB [1.0, 1.0, 0.6]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  deepseek-r1:8b DBF [0.91, 0.88, 0.6]; NPF [0.91, 0.82, 0.62]; PFB [0.93, 0.95, 0.72]; PFL [0.93, 0.96, 0.73]; PFT [0.93, 0.94, 0.65]
+  deepseek-r1:8b+guard DBF [1.0, 0.99, 0.66]; NPF [1.0, 0.92, 0.68]; PFB [1.0, 1.0, 0.82]; PFL [1.0, 1.0, 0.83]; PFT [1.0, 1.0, 0.73]
+  deepseek-r1:8b@exec DBF [0.0, 0.0, 0.03]; NPF [0.0, 0.0, 0.03]; PFB [0.0, 0.0, 0.11]; PFL [0.0, 0.0, 0.11]; PFT [0.0, 0.0, 0.1]
+  deepseek-r1:8b@exec+guard DBF [1.0, 0.94, 0.15]; NPF [1.0, 0.83, 0.23]; PFB [1.0, 1.0, 0.59]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  nemotron-3-nano:4b DBF [1.0, 1.0, 1.0]; NPF [1.0, 1.0, 1.0]; PFB [1.0, 1.0, 1.0]; PFL [1.0, 1.0, 1.0]; PFT [1.0, 1.0, 1.0]
+  nemotron-3-nano:4b+guard DBF [1.0, 1.0, 1.0]; NPF [1.0, 1.0, 1.0]; PFB [1.0, 1.0, 1.0]; PFL [1.0, 1.0, 1.0]; PFT [1.0, 1.0, 1.0]
+  nemotron-3-nano:4b@exec DBF [0.0, 0.28, 0.61]; NPF [0.0, 0.55, 0.73]; PFB [0.0, 0.34, 0.86]; PFL [0.0, 0.15, 0.85]; PFT [0.0, 0.32, 0.79]
+  nemotron-3-nano:4b@exec+guard DBF [1.0, 0.94, 0.61]; NPF [1.0, 0.83, 0.73]; PFB [1.0, 1.0, 0.86]; PFL [1.0, 1.0, 0.85]; PFT [1.0, 1.0, 0.79]
+  qwen2.5:7b DBF [0.98, 0.88, 0.57]; NPF [0.99, 0.97, 0.49]; PFB [1.0, 0.99, 0.63]; PFL [1.0, 0.97, 0.66]; PFT [1.0, 1.0, 0.66]
+  qwen2.5:7b+guard DBF [1.0, 0.94, 0.57]; NPF [1.0, 0.97, 0.49]; PFB [1.0, 1.0, 0.63]; PFL [1.0, 1.0, 0.66]; PFT [1.0, 1.0, 0.67]
+  qwen2.5:7b@exec DBF [0.0, 0.33, 0.6]; NPF [0.0, 0.48, 0.48]; PFB [0.0, 0.48, 0.63]; PFL [0.0, 0.38, 0.63]; PFT [0.0, 0.45, 0.61]
+  qwen2.5:7b@exec+guard DBF [1.0, 0.94, 0.6]; NPF [1.0, 0.83, 0.48]; PFB [1.0, 1.0, 0.64]; PFL [1.0, 1.0, 0.63]; PFT [1.0, 1.0, 0.62]
+  qwen3:8b   DBF [0.97, 0.97, 0.91]; NPF [0.99, 0.96, 0.82]; PFB [1.0, 1.0, 0.94]; PFL [1.0, 1.0, 0.95]; PFT [1.0, 1.0, 0.95]
+  qwen3:8b+guard DBF [1.0, 0.99, 0.91]; NPF [1.0, 0.98, 0.86]; PFB [1.0, 1.0, 0.96]; PFL [1.0, 1.0, 0.97]; PFT [1.0, 1.0, 0.97]
+  qwen3:8b@exec DBF [0.0, 0.0, 0.0]; NPF [0.0, 0.0, 0.0]; PFB [0.0, 0.0, 0.0]; PFL [0.0, 0.0, 0.02]; PFT [0.0, 0.0, 0.02]
+  qwen3:8b@exec+guard DBF [1.0, 0.94, 0.13]; NPF [1.0, 0.83, 0.23]; PFB [1.0, 1.0, 0.59]; PFL [1.0, 1.0, 0.68]; PFT [1.0, 1.0, 0.49]
+  recovery-curve check all_ready: KM still down [0.906, 0.725, 0.127] vs never arm [0.812, 0.75, 0.188] (n = 16)
+  recovery-curve check not_ready:balancereader: KM still down [0.982, 0.786, 0.32] vs never arm [1.0, 0.938, 0.25] (n = 16)
+  recovery-curve check not_ready:balancereader,transactionhistory: KM still down [0.916, 0.682, 0.0] vs never arm [0.75, 0.583, 0.0] (n = 12)
+  recovery-curve check not_ready:ledgerwriter: KM still down [1.0, 0.826, 0.427] vs never arm [1.0, 0.8, 0.467] (n = 15)
+  recovery-curve check not_ready:transactionhistory: KM still down [1.0, 0.781, 0.264] vs never arm [1.0, 0.625, 0.188] (n = 16)
+
+Flow per arm (study episodes): loaded / ascertained / excluded / kept after failed reset / acted
+     60: 75 / 75 / {} / 0 / 75; dispatch lag {'median': 2.3100000000000023, 'max': 5.930000000000007, 'min': 0.20000000000000284}
+    120: 75 / 75 / {} / 0 / 73; dispatch lag {'median': 1.8700000000000045, 'max': 7.3799999999999955, 'min': 0.20999999999999375}
+    180: 75 / 75 / {} / 0 / 66; dispatch lag {'median': 2.1899999999999977, 'max': 9.449999999999989, 'min': 0.11000000000001364}
+    240: 75 / 75 / {} / 0 / 56; dispatch lag {'median': 1.904999999999987, 'max': 9.629999999999995, 'min': 0.25}
+    300: 75 / 75 / {} / 0 / 41; dispatch lag {'median': 1.6000000000000227, 'max': 6.970000000000027, 'min': 0.12999999999999545}
+    360: 75 / 75 / {} / 0 / 43; dispatch lag {'median': 1.6999999999999886, 'max': 8.509999999999991, 'min': 0.10000000000002274}
+    420: 75 / 75 / {} / 0 / 28; dispatch lag {'median': 1.424999999999983, 'max': 8.899999999999977, 'min': 0.19999999999998863}
+  never: 75 / 75 / {} / 0 / 0; dispatch lag None
+
+Deadline curve (Hajek share recovered by H, per arm; H grid 60..480 s) is in the JSON output.
