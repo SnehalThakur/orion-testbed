@@ -1,0 +1,152 @@
+# Study 2: finish agent jobs that GitHub stopped at its job time limit (new file, 30 Dec 2026).
+# For each chosen job of an earlier "S2 LLM agents (CPU)" run, this downloads that job's saved answers and runs
+# orion_pilot.s2_agent again with the same settings. The runner skips every episode that already has an answer
+# (p2_agent.run reads the output file first), so only the missing episodes are asked. Same code, model, think,
+# num_ctx, num_thread, seed and timeout as s2_agents_cpu.yml; each call is a fresh model call, so where an episode
+# is answered does not change the answer. The output file keeps the earlier lines and adds the new ones.
+# Use within 3 days of the earlier run (its job artifacts are kept 3 days).
+name: S2 LLM agents (finish stopped jobs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous_run_id:
+        description: "Run id of the earlier S2 LLM agents (CPU) run"
+        required: true
+      jobs:
+        description: "Job numbers to finish (the number in each artifact name agents-<run id>-<number>), separated by commas"
+        required: true
+      model:
+        description: "Ollama model tag (as in the earlier run)"
+        required: true
+      think:
+        description: "As in the earlier run: none, true or false"
+        required: true
+      num_ctx:
+        description: "As in the earlier run"
+        required: true
+      parts:
+        description: "As in the earlier run"
+        required: true
+      num_thread:
+        description: "As in the earlier run"
+        default: "4"
+      folder:
+        description: "As in the earlier run"
+        default: "runs_s2"
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  OLLAMA_VERSION: "0.40.22"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          FOLDER: ${{ inputs.folder }}
+          PARTS: ${{ inputs.parts }}
+          WANT: ${{ inputs.jobs }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          f = pathlib.Path(os.environ["FOLDER"])
+          listed = [l.split()[-1] for l in (f / "SHA256SUMS.txt").read_text().splitlines() if l.strip()]
+          n = int(os.environ["PARTS"])
+          if not 1 <= n <= 8:
+              raise SystemExit("parts must be 1 to 8")
+          # the same job list, in the same order, as s2_agents_cpu.yml with archives = all
+          alljobs = [{"archive": a, "part": f"{k}/{n}"} for a in listed for k in range(1, n + 1)]
+          want = sorted({int(x) for x in os.environ["WANT"].replace(" ", "").split(",") if x})
+          bad = [i for i in want if not 0 <= i < len(alljobs)]
+          if bad or not want:
+              raise SystemExit(f"job numbers must be 0 to {len(alljobs) - 1}: {bad or 'none given'}")
+          jobs = [{**alljobs[i], "idx": i} for i in want]
+          for j in jobs:
+              print(j)
+          open(os.environ["GITHUB_OUTPUT"], "a").write("jobs=" + json.dumps(jobs) + "\n")
+          PY
+
+  agents:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the earlier answers of this job
+        uses: actions/download-artifact@v4
+        with:
+          name: agents-${{ inputs.previous_run_id }}-${{ matrix.idx }}
+          path: out
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+      - name: Record runner and the earlier answers
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          PART: ${{ matrix.part }}
+          PREV: ${{ inputs.previous_run_id }}
+        run: |
+          { echo "finish run for job ${{ matrix.idx }} of run $PREV ($ARCHIVE, part $PART)"; date -u; uname -a; nproc; free -g;
+            lscpu | grep -E 'Model name|^CPU\(s\)';
+            sha256sum orion_pilot/p2_agent.py orion_pilot/p2_scrub.py orion_pilot/s2_agent.py orion_pilot/s2_sn.py;
+            for f in out/*.jsonl; do echo "$f: $(grep -c . "$f") answers before this run"; done; } | tee out/runner_finish.txt
+      - name: Install Ollama ${{ env.OLLAMA_VERSION }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION="$OLLAMA_VERSION" sh
+          sudo systemctl stop ollama || true
+          ollama --version | tee -a out/runner_finish.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-${{ env.OLLAMA_VERSION }}-${{ inputs.model }}
+      - name: Start Ollama and pull the model
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          nohup ollama serve > out/ollama_finish.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"
+          echo "model to pull: [$MODEL]" | tee -a out/runner_finish.txt
+          case "$MODEL" in qwen2.5:7b|nemotron-3-nano:4b|qwen3:8b|deepseek-r1:8b) ;;
+            *) echo "model [$MODEL] is not one of the four in protocol_p2.yaml and protocol_s2.yaml" | tee -a out/runner_finish.txt; exit 1;; esac
+          ollama pull "$MODEL"
+          ollama list | tee -a out/runner_finish.txt
+      - name: Run agents on the missing episodes
+        env:
+          FOLDER: ${{ inputs.folder }}
+          ARCHIVE: ${{ matrix.archive }}
+          PART: ${{ matrix.part }}
+          MODEL: ${{ inputs.model }}
+          THINK: ${{ inputs.think }}
+          NT: ${{ inputs.num_thread }}
+          CTX: ${{ inputs.num_ctx }}
+        run: |
+          MODEL="$(printf '%s' "$MODEL" | tr -d '[:space:]')"
+          tag=$(echo "$MODEL" | tr ':/' '__')
+          ptag=$(echo "$PART" | sed 's,/,of,')
+          OUTF="out/${tag}__${ARCHIVE%.zip}__${ptag}.jsonl"
+          if [ ! -f "$OUTF" ]; then echo "no earlier answer file $OUTF (wrong model or job number?)"; ls out; exit 1; fi
+          extra=""; [ "$THINK" = "false" ] && extra="--think false"
+          [ -n "$NT" ] && extra="$extra --num-thread $NT"
+          extra="$extra --num-ctx $CTX"
+          [ "$THINK" = "true" ] && extra="$extra --think true"
+          python3 -m orion_pilot.s2_agent run "$FOLDER" --zip "$ARCHIVE" --model "$MODEL" $extra \
+            --part "$PART" --out "$OUTF" --limit 0 --pause 0 --timeout 3600
+          echo "$OUTF: $(grep -c . "$OUTF") answers after this run" | tee -a out/runner_finish.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agents-${{ github.run_id }}-${{ matrix.idx }}
+          path: out/
+          retention-days: 3
