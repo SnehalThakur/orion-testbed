@@ -1,0 +1,4 @@
+# ORION operations console (orion_console/), on top of requirements.txt. Tested together on 31 Dec 2026.
+fastapi==0.115.6
+uvicorn==0.34.0
+httpx==0.28.1          # only for the self-test's API client
