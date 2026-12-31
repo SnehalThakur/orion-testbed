@@ -286,7 +286,7 @@ PAGES.incident = async () => {
       <div class="card"><h3>L2 · Evidence ORION read <span class="r hint">${lp.view_chars || 0} characters · the exact text sent to the LLM</span></h3>
         ${lp.view ? `<div class="pre-box"><pre>${esc(lp.view)}</pre></div>` : '<div class="empty">No snapshot yet</div>'}
         ${lp.evidence ? `<div class="hint" style="margin-top:8px">Components the evidence shows (the L4 guard checks the proposal against this set): <span class="mono">${esc(lp.evidence.join(', '))}</span></div>` : ''}</div>
-      <div class="card"><h3>L3 · LLM diagnosis <span class="r hint">qwen2.5:7b, CPU, temperature 0, fixed seed</span></h3>
+      <div class="card"><h3>L3 · LLM diagnosis <span class="r hint">qwen2.5:7b, temperature 0, fixed seed</span></h3>
         ${pr.proposal ? `<div class="kv"><div>Faulty component</div><div><b>${esc(pr.proposal.component)}</b></div><div>Action chosen</div><div class="mono">${esc(pr.proposal.action)}</div><div>Reason given</div><div>${esc(pr.proposal.reason)}</div><div>Answer time</div><div>${sec(pr.seconds)} after the request · ${pr.prompt_tokens ?? '–'} prompt tokens · ${pr.output_tokens ?? '–'} output tokens</div><div>Valid JSON on the menu</div><div>${yesNo(pr.valid)}</div></div>
           <details style="margin-top:8px"><summary class="hint">raw answer</summary><div class="pre-box"><pre>${esc(pr.response)}</pre></div></details>` : (pr.error ? `<div class="bad">${esc(pr.error)}</div>` : '<div class="empty">Waiting for the LLM</div>')}
         <h3 style="margin-top:16px">L4 · Guard</h3><div>${b.guard ? (b.guard === 'passed' ? '<span class="badge b-ok">passed</span> the action is on the menu (restart of a stateless deployment) and its deployment appears in the evidence' : `<span class="badge b-bad">${esc(b.guard)}</span> → escalated`) : '<span class="dim">–</span>'}</div></div>
@@ -376,8 +376,8 @@ PAGES.metrics = async (full) => {
       <div class="card"><h3>Probe rounds <span class="r hint">every round of ORION's SLI probe</span></h3><div id="m2"></div></div>
       <div class="card"><h3>Error log lines per component <span class="r hint">lines per ${Math.round(m.err_bucket_s)} s, top 8</span></h3><div id="m3"></div><div class="legend">${Object.keys(m.errors).map((s, i) => `<span><i style="background:${colors[i % 8]}"></i>${esc(s)}</span>`).join('') || '<span>none</span>'}</div></div>
       <div class="card"><h3>Pods not ready</h3><div id="m4"></div></div>
-      <div class="card"><h3>Runner CPU and load <span class="r hint">the whole machine: cluster, LLM and probe</span></h3><div id="m5"></div><div class="legend"><span><i style="background:#38bdf8"></i>CPU %</span><span><i style="background:#f59e0b"></i>load 1 min × 25</span></div></div>
-      <div class="card"><h3>Runner memory available <span class="r hint">MB</span></h3><div id="m6"></div></div>
+      <div class="card"><h3>Machine CPU and load <span class="r hint">the whole machine: cluster, LLM and probe</span></h3><div id="m5"></div><div class="legend"><span><i style="background:#38bdf8"></i>CPU %</span><span><i style="background:#f59e0b"></i>load 1 min × 25</span></div></div>
+      <div class="card"><h3>Machine memory available <span class="r hint">MB</span></h3><div id="m6"></div></div>
     </div>`;
   $('#mr').value = M.range; $('#mr').onchange = () => { M.range = $('#mr').value; render(true); };
   lineChart($('#m1'), { x0, x1, xFmt, yMax: 100, yFmt: v => (+v).toFixed(0) + '%', bands, tipX: hms, series: names.map((n, i) => ({ name: n, color: colors[i], pts: bucket(m.probes, w, v => 100 * v.filter(p => p[2][i] === '200').length / v.length) })) });
@@ -431,7 +431,7 @@ PAGES.pipeline = async () => {
   const stage = [
     ['L1', 'Detect', 'ORION\'s SLI probe calls 3 API paths of the application every 2 s (home-timeline read, user-timeline read, compose post). The alert fires at the 3rd failed round in a row.'],
     ['L2', 'Diagnose (snapshot)', 'At the alert, one snapshot of the cluster: objects, events, describe, the last 50 log lines of every container. It is scrubbed (no fault names, no chaos objects), only lines written after the incident began are kept, and it is cut to a compact operator\'s view.'],
-    ['L3', 'Propose (LLM)', 'qwen2.5:7b on the runner\'s CPU (temperature 0, fixed seed, JSON schema) names the faulty component and picks one action from a fixed menu: restart one of 12 stateless deployments, or escalate. Probing goes on while it thinks.'],
+    ['L3', 'Propose (LLM)', 'qwen2.5:7b through Ollama 0.40.22, on the CPU or on a GPU if the machine has one (temperature 0, fixed seed, JSON schema) names the faulty component and picks one action from a fixed menu: restart one of 12 stateless deployments, or escalate. Probing goes on while it thinks.'],
     ['L4', 'Guard', 'The action runs only if it is on the menu and its deployment appears in the evidence (not ready, restarting, no endpoints, or named in a shown log line or event). A database is never restarted: it would lose data. Otherwise: escalate.'],
     ['L5', 'Timing gate (the contribution)', 'The frozen gate gives the wait W for the symptom at the deadline H. The action is planned for max(W, the time the answer arrived). Waiting lets faults that clear by themselves clear, which saves restarts.'],
     ['L6', 'Act', 'At the planned time, only if the SLI is still failing (rule D1 of the studies): kubectl rollout restart of the chosen deployment.'],
@@ -458,9 +458,9 @@ PAGES.about = async () => {
       <p>The console takes no action and changes nothing. Every decision on screen (alert, diagnosis, guard, gate, restart, escalation) is ORION's own, made by <span class="mono">orion_pilot/e2e.py</span> unchanged. The console reads ORION's incident record while the loop runs.</p>
       <p><b>Supporting signals</b> (marked <span class="sig">signal</span>): the error-rate anomaly score, new log patterns and the root-cause ranking. They are this console's own heuristics. They were not part of Study 1 or Study 2, have not been evaluated, and do not feed ORION.</p></div></div>
     <div class="card"><h3>Limits</h3><div style="color:#c5d0e0;line-height:1.6"><ul style="padding-left:18px;margin:0">
-      <li>The system is DeathStarBench Social Network on a one-node kind cluster on a GitHub Actions runner (4 vCPU). It is a testbed, not a production system.</li>
+      <li>The system is DeathStarBench Social Network on a one-node kind cluster on ${/^GitHub Actions/.test(m.source || '') ? 'a GitHub Actions runner (4 vCPU)' : 'this laptop (WSL2 and Docker Desktop)'}. It is a testbed, not a production system.</li>
       <li>The faults are injected by Chaos Mesh on a fixed schedule: five incidents, one of each Study 2 fault type. This is a showcase, not data. Its records are never part of the studies' analyses.</li>
-      <li>The LLM runs on the runner's CPU, so a diagnosis takes tens of seconds.</li>
+      <li>The LLM runs locally through Ollama: on a CPU-only machine a diagnosis takes tens of seconds; with a GPU it is faster.</li>
       <li>The study results (the gate's evidence) come from the registered Studies 1 and 2, not from this console.</li>
       <li>${live ? 'This page is live. When the run ends, its store (console.db) is saved with the run, and the same console can show it again as a recording.' : 'This page shows a recording. It is not live.'}</li></ul></div></div>
     <div class="card"><h3>Data source</h3><div class="kv"><div>Mode</div><div>${live ? '<span class="ok">live</span>' : '<span class="warn">recording</span>'}</div><div>Source</div><div>${esc(m.source || '')}</div><div>Namespace</div><div class="mono">${esc(m.namespace || 'sn')}</div>${m.dsb_commit ? `<div>DeathStarBench</div><div class="mono">${esc(m.dsb_commit)}</div>` : ''}${m.variant ? `<div>Variant</div><div>${esc(m.variant)}</div>` : ''}<div>Stored</div><div>${Object.entries(st.counts || {}).map(([k, v]) => `${v.toLocaleString()} ${k}`).join(' · ')}</div></div></div>
