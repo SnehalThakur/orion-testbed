@@ -12,12 +12,18 @@
 #   bash testbed/laptop_demo.sh run       console + the five incidents (about 55 min); offline once set up
 #   bash testbed/laptop_demo.sh stop      stop the console and the WSL Ollama this script started
 #
+# The cluster is named orion-demo (ORION_DEMO_CLUSTER), because a stopped cluster named orion-p0 from earlier work is
+# kept on this laptop. setup runs a copy of testbed/ whose versions.env differs only in CLUSTER_NAME, and puts the
+# laptop's previous kubectl context back afterwards. testbed/console_laptop.py points ORION's cluster check at it.
+#
 # Nothing here stops Docker containers or clusters other than the console and Ollama processes it started itself.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 export PATH="$ROOT/bin:$PATH"
-export ORION_KUBE_CONTEXT="kind-orion-p0"
+export ORION_DEMO_CLUSTER="${ORION_DEMO_CLUSTER:-orion-demo}"
+CLUSTER="$ORION_DEMO_CLUSTER"
+export ORION_KUBE_CONTEXT="kind-$CLUSTER"
 PROTOCOL="protocol_e2e.yaml"
 OLLAMA_PORT=11435
 OLLAMA_URL="http://127.0.0.1:$OLLAMA_PORT"
@@ -27,7 +33,7 @@ STATE="$ROOT/out_laptop/.pids"
 mkdir -p "$ROOT/out_laptop" "$STATE"
 
 say() { printf '\n== %s\n' "$*"; }
-have_cluster() { local c; c=$(kind get clusters 2>/dev/null || true); grep -qx orion-p0 <<< "$c"; }
+have_cluster() { local c; c=$(kind get clusters 2>/dev/null || true); grep -qx "$CLUSTER" <<< "$c"; }
 
 win_models_dir() {
   if [ -n "$WIN_MODELS" ]; then echo "$WIN_MODELS"; return; fi
@@ -51,7 +57,7 @@ cmd_check() {
   curl -s "$OLLAMA_URL/api/version" && echo " (running on $OLLAMA_PORT)" || echo "not running on $OLLAMA_PORT"
   say "Windows Ollama models folder"
   local w; w=$(win_models_dir); echo "${w:-not found (set WIN_OLLAMA_MODELS=/mnt/c/Users/<you>/.ollama/models)}"
-  say "kind cluster orion-p0"
+  say "kind cluster $CLUSTER"
   if command -v kind >/dev/null && have_cluster; then
     kubectl --context "$ORION_KUBE_CONTEXT" get pods -n sn --no-headers 2>/dev/null \
       | awk '{n++; if ($3=="Running") r++} END {printf "%d pods in sn, %d Running\n", n, r}'
@@ -111,10 +117,17 @@ PY
 
 cmd_setup() {
   if command -v kind >/dev/null && have_cluster; then
-    echo "cluster orion-p0 already exists; nothing to do"; return
+    echo "cluster $CLUSTER already exists; nothing to do"; return
   fi
   [ -e dsb-src ] && { echo "dsb-src/ exists from an earlier try: remove it first (rm -rf dsb-src)"; exit 2; }
-  OUT="$ROOT/out_laptop/setup" bash testbed/setup_sn.sh
+  local copy prev
+  copy="$ROOT/out_laptop/testbed_$CLUSTER"
+  rm -rf "$copy"; cp -R testbed "$copy"
+  sed -i "s/^CLUSTER_NAME=.*/CLUSTER_NAME=$CLUSTER/" "$copy/versions.env"
+  diff testbed/versions.env "$copy/versions.env" || true
+  prev=$(kubectl config current-context 2>/dev/null || true)
+  OUT="$ROOT/out_laptop/setup" bash "$copy/setup_sn.sh" || { [ -n "$prev" ] && kubectl config use-context "$prev"; exit 1; }
+  if [ -n "$prev" ]; then kubectl config use-context "$prev" >/dev/null && echo "kubectl default context put back to $prev"; fi
 }
 
 start_console() {   # $1 = OUT folder
@@ -143,7 +156,7 @@ cmd_run() {
   mkdir -p "$out"
   start_console "$out"
   echo "incidents start after the start checks (about 1 min); five incidents take about 55 min"
-  OUT="$out" python testbed/console_live.py --protocol "$PROTOCOL" --ollama "$OLLAMA_URL" 2>&1 | tee "$out/showcase_console.txt"
+  OUT="$out" python testbed/console_laptop.py --protocol "$PROTOCOL" --ollama "$OLLAMA_URL" 2>&1 | tee "$out/showcase_console.txt"
   echo
   echo "incidents done. The console stays open at http://127.0.0.1:8080 until: bash testbed/laptop_demo.sh stop"
   echo "this run is stored in $out (console/console.db)"
