@@ -383,7 +383,7 @@ PAGES.metrics = async (full) => {
   lineChart($('#m1'), { x0, x1, xFmt, yMax: 100, yFmt: v => (+v).toFixed(0) + '%', bands, tipX: hms, series: names.map((n, i) => ({ name: n, color: colors[i], pts: bucket(m.probes, w, v => 100 * v.filter(p => p[2][i] === '200').length / v.length) })) });
   stripChart($('#m2'), { x0, x1, xFmt, tipX: hms, bands: bands.map(b => ({ ...b, label: '' })), lanes: names.map((n, i) => ({ name: n, pts: m.probes.map(p => [p[0], p[2][i] === '200', `code ${p[2][i]}`]) })) });
   lineChart($('#m3'), { x0, x1, xFmt, bands, tipX: hms, yFmt: v => Number.isInteger(+v) ? String(v) : (+v).toFixed(1), series: Object.entries(m.errors).map(([s, pts], i) => ({ name: s, color: colors[i % 8], pts: pts.map(p => [+p[0], p[1]]) })) });
-  lineChart($('#m4'), { x0, x1, xFmt, bands, tipX: hms, yMax: Math.max(4, ...m.not_ready.map(p => p[1])), yFmt: v => Number.isInteger(+v) ? String(v) : (+v).toFixed(1), series: [{ name: 'pods not ready', color: '#ef4444', step: true, area: true, pts: m.not_ready }] });
+  lineChart($('#m4'), { x0, x1, xFmt, bands, tipX: hms, yMax: Math.max(4, ...m.not_ready.filter(p => p[0] >= x0 && p[0] <= x1).map(p => p[1])), yFmt: v => Number.isInteger(+v) ? String(v) : (+v).toFixed(1), series: [{ name: 'pods not ready', color: '#ef4444', step: true, area: true, pts: m.not_ready }] });
   lineChart($('#m5'), { x0, x1, xFmt, yMax: 100, bands, tipX: hms, yFmt: v => (+v).toFixed(0), series: [{ name: 'CPU %', color: '#38bdf8', area: true, pts: m.host.map(h => [h[0], h[1]]) }, { name: 'load ×25', color: '#f59e0b', pts: m.host.map(h => [h[0], h[2] * 25]) }] });
   lineChart($('#m6'), { x0, x1, xFmt, bands, tipX: hms, series: [{ name: 'MB available', color: '#22c55e', area: true, pts: m.host.map(h => [h[0], h[3]]) }] });
 };
@@ -393,7 +393,9 @@ const MAP_COLS = [['nginx-thrift'],
   ['unique-id-service', 'media-service', 'text-service', 'url-shorten-service', 'user-mention-service', 'post-storage-service'],
   ['home-timeline-redis', 'post-storage-memcached', 'post-storage-mongodb', 'user-timeline-redis', 'user-timeline-mongodb', 'social-graph-redis', 'social-graph-mongodb', 'user-memcached', 'user-mongodb', 'url-shorten-memcached', 'url-shorten-mongodb', 'media-memcached', 'media-mongodb']];
 PAGES.map = async () => {
-  const t = await api('/api/topology');
+  const incs = await api('/api/incidents');
+  const at = S.mapAt || '';
+  const t = await api('/api/topology' + (at ? `?at=${at}` : ''));
   const byId = Object.fromEntries(t.nodes.map(n => [n.id, n]));
   const W = 1000, nw = 190, nh = 34, colX = [20, 270, 520, 790], gap = 8;
   const pos = {}; let maxH = 0;
@@ -414,10 +416,13 @@ PAGES.map = async () => {
       <circle cx="${p.x + 12}" cy="${p.y + nh / 2}" r="4" fill="${c}"/><text x="${p.x + 22}" y="${p.y + 14}">${esc(n.id)}</text>
       <text class="sub" x="${p.x + 22}" y="${p.y + 27}">${n.pods ? `${n.ready}/${n.pods} ready` : 'no pods'}${n.endpoints === 0 ? ' · no endpoint' : ''} · ${n.err_per_min}/min${n.anomaly >= 3 ? ` · z ${n.anomaly}` : ''}</text></g>`; }
   g += `</svg>`;
-  $('#view').innerHTML = `<div class="grid g21"><div class="card"><h3>Call graph <span class="r hint"><span class="ok">●</span> ok <span class="warn">●</span> error-rate anomaly <span class="bad">●</span> pods not ready or no endpoint · dashed violet: console's top-ranked suspect</span></h3>${g}<div class="hint" style="margin-top:6px">Edges: ${esc(t.source)}. They show who can call whom, not live traffic.</div></div>
-    <div class="card"><h3><span class="sig">supporting signals</span> Likely root causes <span class="r hint">last 2 min</span></h3><div class="note">${esc(t.rca_note)}</div>${t.rca.length ? t.rca.map((r, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="flex"><b>${i + 1}. ${esc(r.component)}</b><span class="sp"></span><span class="badge b-violet">score ${r.score}</span></div>${r.signals.map(s => `<div class="dim" style="font-size:12px">• ${esc(s)}</div>`).join('')}</div>`).join('') : '<div class="empty">No component shows a problem in the last 2 minutes</div>'}
+  const opts = [['', S.status?.mode === 'live' ? 'now' : 'end of the recording']].concat(incs.filter(i => i.t0_wall && i.t_alert != null)
+    .map(i => [String(i.t0_wall + i.t_alert + 15), `${i.id} ${i.run}: 15 s after the alert`]));
+  $('#view').innerHTML = `<div class="flex" style="margin-bottom:12px"><span class="hint">Show the map at</span><select id="mapAt">${opts.map(([v, l]) => `<option value="${v}" ${v === at ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><span class="hint">${at ? hms(+at) : ''}</span></div><div class="grid g21"><div class="card"><h3>Call graph <span class="r hint"><span class="ok">●</span> ok <span class="warn">●</span> error-rate anomaly <span class="bad">●</span> pods not ready or no endpoint · dashed violet: console's top-ranked suspect</span></h3>${g}<div class="hint" style="margin-top:6px">Edges: ${esc(t.source)}. They show who can call whom, not live traffic.</div></div>
+    <div class="card"><h3><span class="sig">supporting signals</span> Likely root causes <span class="r hint">the 2 min before ${at ? hms(+at) : 'now'}</span></h3><div class="note">${esc(t.rca_note)}</div>${t.rca.length ? t.rca.map((r, i) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="flex"><b>${i + 1}. ${esc(r.component)}</b><span class="sp"></span><span class="badge b-violet">score ${r.score}</span></div>${r.signals.map(s => `<div class="dim" style="font-size:12px">• ${esc(s)}</div>`).join('')}</div>`).join('') : '<div class="empty">No component shows a problem in these 2 minutes</div>'}
     ${t.current ? `<div class="note amber" style="margin-top:12px">Incident ${esc(t.current.id)} is running. ORION's own diagnosis is on its <a href="#/incidents/${esc(t.current.id)}">trace</a>.</div>` : ''}</div></div>`;
   $$('.map-node').forEach(x => x.onclick = () => openService(x.dataset.svc));
+  $('#mapAt').onchange = () => { S.mapAt = $('#mapAt').value; render(true); };
 };
 
 PAGES.pipeline = async () => {

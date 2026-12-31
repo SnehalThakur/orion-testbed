@@ -392,6 +392,10 @@ def metrics(frm: float | None = Query(None, alias="from"), to: float | None = No
                                    "AND ts >= ? AND ts <= ? GROUP BY service, b", (size, t0, t1)):
             err.setdefault(s, {})[b * size] = n
         top = sorted(err, key=lambda s: -sum(err[s].values()))[:8]
+        b0, b1 = int(t0 / size), int(t1 / size)
+        for s_ in top:                     # a bucket with no error line is a 0, not a gap the chart draws across
+            for b in range(b0, b1 + 1):
+                err[s_].setdefault(b * size, 0)
         notready = [list(r) for r in con.execute(
             "SELECT CAST(ts / 5 AS INTEGER) * 5 t, SUM(1 - ready) FROM pods WHERE ts >= ? AND ts <= ? AND phase != 'Deleted' "
             "GROUP BY t ORDER BY t", (t0, t1))]
