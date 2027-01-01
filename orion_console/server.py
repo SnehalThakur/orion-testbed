@@ -103,6 +103,8 @@ def stage(d: dict) -> dict:
         esc = lp.get("escalated")
         if not rec.get("valid", True):
             s = "invalid"
+        elif "t_alert" not in lp:
+            s = "no alert: the SLI never failed 3 rounds in a row"
         elif esc:
             s = f"escalated ({esc.get('by')})"
         elif lp.get("verified_at_deadline"):
@@ -214,7 +216,8 @@ def overview():
                     "avail_15m": (win[1] / win[0]) if win[0] else None, "rounds_15m": win[0],
                     "avail_all": (allp[1] / allp[0]) if allp[0] else None, "rounds_all": allp[0]},
             "kpi": {"incidents": len(incs), "running": sum(i["status"] == "running" for i in incs),
-                    "resolved_by_deadline": sum(bool(i.get("verified")) for i in done),
+                    "resolved_by_deadline": sum(bool((i.get("recovered_by") or {}).get("240")) for i in done),
+                    "no_alert": sum(i.get("t_alert") is None for i in done),
                     "auto_actions": sum(bool(i.get("action")) for i in incs),
                     "right_action": sum(i.get("correct_action") is True for i in done),
                     "wrong_action": sum(i.get("correct_action") is False for i in done),

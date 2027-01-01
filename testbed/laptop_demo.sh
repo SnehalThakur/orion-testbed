@@ -8,7 +8,7 @@
 #   bash testbed/laptop_demo.sh model     copy qwen2.5:7b from the Windows Ollama folder into WSL (no download)
 #   bash testbed/laptop_demo.sh ollama    start Ollama 0.40.22 in WSL on 127.0.0.1:11435 with that copy
 #   bash testbed/laptop_demo.sh setup     build the cluster once (needs internet: tools, images, chart)
-#   bash testbed/laptop_demo.sh console   start only the console (http://127.0.0.1:8080), to look at the cluster
+#   bash testbed/laptop_demo.sh console   start only the console (http://127.0.0.1:18888), to look at the cluster
 #   bash testbed/laptop_demo.sh run       console + the five incidents (about 55 min); offline once set up
 #   bash testbed/laptop_demo.sh stop      stop the console and the WSL Ollama this script started
 #
@@ -30,6 +30,7 @@ OLLAMA_URL="http://127.0.0.1:$OLLAMA_PORT"
 MODELS_WSL="$HOME/.ollama-orion/models"
 WIN_MODELS="${WIN_OLLAMA_MODELS:-}"
 STATE="$ROOT/out_laptop/.pids"
+PORT="${CONSOLE_PORT:-18888}"   # 8080 is often taken on Windows (it was, by an EDB Postgres service)
 mkdir -p "$ROOT/out_laptop" "$STATE"
 
 say() { printf '\n== %s\n' "$*"; }
@@ -133,15 +134,15 @@ cmd_setup() {
 start_console() {   # $1 = OUT folder
   local out="$1"
   mkdir -p "$out/console"
-  if curl -s http://127.0.0.1:8080/api/version >/dev/null; then echo "a console is already on port 8080 (bash testbed/laptop_demo.sh stop)"; exit 2; fi
+  if curl -s "http://127.0.0.1:$PORT/api/version" >/dev/null; then echo "a console is already on port $PORT (bash testbed/laptop_demo.sh stop)"; exit 2; fi
   nohup python -m orion_console serve --live --db "$out/console/console.db" \
     --hooks-file "$out/console/orion_events.jsonl" --showcase-json "$out/e2e_showcase/showcase.json" \
     --gate gate_e2e.json --protocol "$PROTOCOL" --source "laptop $(hostname)" \
-    --host 127.0.0.1 --port 8080 > "$out/console/server.log" 2>&1 &
+    --host 127.0.0.1 --port "$PORT" > "$out/console/server.log" 2>&1 &
   echo $! > "$STATE/console.pid"
-  for _ in $(seq 1 30); do curl -s http://127.0.0.1:8080/api/version >/dev/null && break; sleep 1; done
-  curl -s http://127.0.0.1:8080/api/version >/dev/null || { cat "$out/console/server.log"; exit 1; }
-  printf '\n==================================================\n  ORION console: http://127.0.0.1:8080\n  (open it in the Windows browser)\n==================================================\n\n'
+  for _ in $(seq 1 30); do curl -s "http://127.0.0.1:$PORT/api/version" >/dev/null && break; sleep 1; done
+  curl -s "http://127.0.0.1:$PORT/api/version" >/dev/null || { cat "$out/console/server.log"; exit 1; }
+  printf '\n==================================================\n  ORION console: http://127.0.0.1:%s\n  (open it in the Windows browser)\n==================================================\n\n' "$PORT"
 }
 
 cmd_console() {
@@ -158,7 +159,7 @@ cmd_run() {
   echo "incidents start after the start checks (about 1 min); five incidents take about 55 min"
   OUT="$out" python testbed/console_laptop.py --protocol "$PROTOCOL" --ollama "$OLLAMA_URL" 2>&1 | tee "$out/showcase_console.txt"
   echo
-  echo "incidents done. The console stays open at http://127.0.0.1:8080 until: bash testbed/laptop_demo.sh stop"
+  echo "incidents done. The console stays open at http://127.0.0.1:$PORT until: bash testbed/laptop_demo.sh stop"
   echo "this run is stored in $out (console/console.db)"
 }
 

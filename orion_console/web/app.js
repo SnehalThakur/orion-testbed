@@ -132,7 +132,8 @@ function barChart(el, o) {
 function loopSteps(b) {
   const st = [], esc_ = b.escalated;
   const add = (n, t, d, s) => st.push({ n, t, d, s });
-  add('L1', 'Detect', b.t_alert != null ? `alert at ${sec(b.t_alert)}<br><span class="dim">3 bad SLI rounds in a row</span>` : 'watching the SLI', b.t_alert != null ? 'done' : 'now');
+  const noAlert = b.status === 'done' && b.t_alert == null;
+  add('L1', 'Detect', b.t_alert != null ? `alert at ${sec(b.t_alert)}<br><span class="dim">3 bad SLI rounds in a row</span>` : (noAlert ? 'no alert: the SLI never failed 3 rounds in a row' : 'watching the SLI'), b.t_alert != null ? 'done' : (noAlert ? 'skip' : 'now'));
   add('L2', 'Snapshot', b.symptom ? `symptom <span class="mono">${esc(b.symptom)}</span>` : (b.t_alert != null ? 'collecting evidence' : ''), b.symptom ? 'done' : (b.t_alert != null ? 'now' : ''));
   add('L3', 'LLM diagnosis', b.t_proposal != null ? `${esc(b.component || 'no valid answer')}<br><span class="dim">answer at ${sec(b.t_proposal)}${b.llm_seconds != null ? ` (${sec(b.llm_seconds)})` : ''}</span>` : (b.symptom ? 'qwen2.5:7b reading the evidence…' : ''), b.t_proposal != null ? 'done' : (b.symptom ? 'now' : ''));
   const gPass = b.guard === 'passed';
@@ -156,7 +157,7 @@ function loopSteps(b) {
 }
 function stageBadge(b) {
   const c = b.stage?.code, l = esc(b.stage?.label || '');
-  if (c === 'done') return `<span class="badge ${/escalated|invalid/.test(l) ? 'b-bad' : 'b-ok'}">${l}</span>`;
+  if (c === 'done') return `<span class="badge ${/escalated|invalid/.test(l) ? 'b-bad' : /no alert/.test(l) ? 'b-mute' : 'b-ok'}">${l}</span>`;
   return `<span class="badge b-warn">${esc(c)} · ${l}</span>`;
 }
 const yesNo = (v, good = true) => v == null ? '<span class="dim">–</span>' : (v === good ? '<span class="badge b-ok">yes</span>' : '<span class="badge b-bad">no</span>');
@@ -207,14 +208,15 @@ PAGES.overview = async () => {
     ['SLI now', last ? (last.ok ? '<span class="ok">UP</span>' : '<span class="bad">DOWN</span>') : '–', last ? `codes ${esc(codes.join(' '))} · ${ago(last.ts)}` : 'no probe yet'],
     ['SLI availability', pct(sli.avail_all), `${sli.rounds_all || 0} rounds in the run · 15 min ${pct(sli.avail_15m)}`],
     ['Incidents', `${k.incidents}`, k.running ? `<span class="warn">${k.running} running now</span>` : 'none running'],
-    ['Resolved by 240 s', `${k.resolved_by_deadline}`, 'SLI up at the deadline (L7)'],
+    ['Recovered by 240 s', `${k.resolved_by_deadline}`, `the studies' rule, all 3 paths${k.no_alert ? ` · ${k.no_alert} without an alert` : ''}`],
     ['Automatic restarts', `${k.auto_actions}`, `${k.right_action} right · ${k.wrong_action} wrong service`],
     ['Escalated', `${k.escalated}`, 'handed to the on-call human'],
     ['Median detect', sec(k.median_detect_s), 'injection → alert'],
     ['Median LLM', sec(k.median_llm_s), 'alert → diagnosis'],
   ];
   const cur = o.incidents.find(i => i.status === 'running');
-  const x0 = mt.probes.length ? mt.probes[0][0] - 30 : S.now - 3600, x1 = Math.max(S.now, mt.probes.length ? mt.probes[mt.probes.length - 1][0] : S.now);
+  const lastP = mt.probes.length ? mt.probes[mt.probes.length - 1][0] : S.now;
+  const x0 = mt.probes.length ? mt.probes[0][0] - 30 : S.now - 3600, x1 = cur ? Math.max(S.now, lastP) : lastP + 60;   // after the run: no empty tail
   const kinds = [['gateway', 'Gateway'], ['service', 'Services'], ['store', 'Data stores']];
   $('#view').innerHTML = `
     <div class="kpis">${kpis.map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('')}</div>
@@ -233,7 +235,7 @@ PAGES.overview = async () => {
       <div class="card"><h3>Kubernetes warning events</h3><div class="feed">${o.warnings.length ? o.warnings.map(w => `<div class="it"><div class="tm">${hms(w.ts)}</div><div><span class="badge b-warn">${esc(w.reason)}</span> <span class="mono">${esc(w.kind)}/${esc(w.name)}</span><div class="dim">${esc(w.message)}</div></div></div>`).join('') : '<div class="empty">No warnings</div>'}</div></div>
     </div>`;
   const lanes = ['home-timeline read', 'user-timeline read', 'compose post'].map((n, i) => ({ name: n, pts: mt.probes.map(p => [p[0], p[2][i] === '200', `code ${p[2][i]}`]) }));
-  stripChart($('#ovStrip'), { x0, x1, lanes, bands: mt.incidents.map(b => ({ t0: b.t0, t1: b.t1, label: `${b.id} ${b.run}` })), xFmt: x1 - x0 < 900 ? hms : hm, tipX: hms });
+  stripChart($('#ovStrip'), { x0, x1, lanes, bands: mt.incidents.map(b => ({ t0: b.t0, t1: b.t1, label: b.run })), xFmt: x1 - x0 < 900 ? hms : hm, tipX: hms });
   $$('.svc').forEach(x => x.onclick = () => openService(x.dataset.svc));
   $$('tr[data-inc]').forEach(x => x.onclick = () => location.hash = '#/incidents/' + x.dataset.inc);
 };
